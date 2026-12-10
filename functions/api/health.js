@@ -1,5 +1,6 @@
 // functions/api/health.js
 // 检测服务端配置状态（严格不暴露任何密钥值）
+import { getStore } from '@edgeone/pages-blob';
 
 const CORS_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -25,6 +26,14 @@ export async function onRequest({ request, env }) {
 
   const musicUrl = e.MUSIC_API_URL || '';
   const kv = e.DREAM_KV || (typeof DREAM_KV !== 'undefined' ? DREAM_KV : null);
+  let hasBlob = false;
+  if (!kv) {
+    try {
+      const b = getStore('dream-store');
+      hasBlob = Boolean(b && typeof b.get === 'function');
+    } catch {}
+  }
+  const hasCloudStorage = Boolean(kv || hasBlob);
 
   let llmProvider = '国产大模型（OpenAI兼容）';
   if (llmBase.includes('volces.com')) llmProvider = '火山方舟（豆包 / DeepSeek）';
@@ -61,8 +70,8 @@ export async function onRequest({ request, env }) {
         provider: musicUrl ? '外部 AI 音乐服务代理' : `${llmProvider} 编曲 + 本地柔和合成器`
       },
       community: {
-        configured: Boolean(kv),
-        provider: kv ? 'EdgeOne KV 云端同步' : '未绑定 DREAM_KV（降级为本机模式）'
+        configured: hasCloudStorage,
+        provider: kv ? 'EdgeOne KV 云端同步' : hasBlob ? 'EdgeOne Blob 云端同步' : '本机体验模式'
       }
     }
   };

@@ -1,5 +1,6 @@
 // functions/api/community.js
-// 梦友圈云端动态接口（中国大陆直连，基于腾讯云 EdgeOne KV `DREAM_KV`）
+// 梦友圈云端动态接口（支持腾讯云 EdgeOne Blob 自动云端同步，并兼容 EdgeOne KV）
+import { getStore } from '@edgeone/pages-blob';
 
 const CORS_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -9,7 +10,30 @@ const CORS_HEADERS = {
   'Cache-Control': 'no-store'
 };
 
-const POSTS_KEY = 'dream_circle_posts_v1';
+const POSTS_KEY = 'dream_circle_posts_v1.json';
+
+function getCloudStorage(env) {
+  const e = env || {};
+  const kv = e.DREAM_KV || (typeof DREAM_KV !== 'undefined' ? DREAM_KV : null);
+  if (kv) {
+    return {
+      provider: 'EdgeOne KV 云端同步',
+      async get(key) { return await kv.get(key); },
+      async set(key, val) { await kv.put(key, String(val)); }
+    };
+  }
+  try {
+    const blob = getStore('dream-store');
+    if (blob && typeof blob.get === 'function' && typeof blob.set === 'function') {
+      return {
+        provider: 'EdgeOne Blob 云端同步',
+        async get(key) { return await blob.get(key, { consistency: 'strong' }); },
+        async set(key, val) { await blob.set(key, String(val)); }
+      };
+    }
+  } catch {}
+  return null;
+}
 
 const SEED_POSTS = [
   {
@@ -46,14 +70,14 @@ function jsonResp(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
 }
 
-async function readPosts(kv) {
-  const raw = await kv.get(POSTS_KEY);
+async function readPosts(storage) {
+  const raw = await storage.get(POSTS_KEY);
   if (!raw) {
-    await kv.put(POSTS_KEY, JSON.stringify(SEED_POSTS));
+    await storage.set(POSTS_KEY, JSON.stringify(SEED_POSTS));
     return SEED_POSTS;
   }
   try {
-    const list = JSON.parse(raw);
+    const list = typeof raw === 'string' ? JSON.parse(raw) : raw;
     return Array.isArray(list) ? list : SEED_POSTS;
   } catch {
     return SEED_POSTS;
@@ -65,25 +89,24 @@ export async function onRequest({ request, env }) {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
-  const e = env || {};
-  const kv = e.DREAM_KV || (typeof DREAM_KV !== 'undefined' ? DREAM_KV : null);
+  const storage = getCloudStorage(env);
 
-  if (!kv) {
+  if (!storage) {
     return jsonResp({
       ok: false,
-      code: 'KV_NOT_BOUND',
+      code: 'STORAGE_NOT_READY',
       cloudConnected: false,
       posts: SEED_POSTS,
-      message: '尚未在 EdgeOne Pages 绑定 KV 命名空间（变量名 DREAM_KV），当前展示示例数据。'
+      message: '尚未检测到云端存储，当前展示示例数据。'
     }, 200);
   }
 
   if (request.method === 'GET') {
     try {
-      const posts = await readPosts(kv);
-      return jsonResp({ ok: true, cloudConnected: true, posts });
+      const posts = await readPosts(storage);
+      return jsonResp({ ok: true, cloudConnected: true, provider: storage.provider, posts });
     } catch (err) {
-      return jsonResp({ ok: false, code: 'KV_READ_ERROR', error: `读取梦友圈失败：${err.message}` }, 500);
+      return jsonResp({ ok: false, code: 'STORAGE_READ_ERROR', cloudConnected: false, posts: SEED_POSTS, error: `读取梦友圈失败：${err.message}` }, 200);
     }
   }
 
@@ -97,7 +120,7 @@ export async function onRequest({ request, env }) {
 
     const action = body.action || 'create';
     try {
-      const posts = await readPosts(kv);
+      const posts = await readPosts(storage);
 
       if (action === 'create') {
         const title = (body.title || '').trim().slice(0, 60);
@@ -120,7 +143,7 @@ export async function onRequest({ request, env }) {
           createdAt: new Date().toISOString()
         };
         const updated = [newPost, ...posts].slice(0, 60);
-        await kv.put(POSTS_KEY, JSON.stringify(updated));
+        await storage.set(POSTS_KEY, JSON.stringify(updated));
         return jsonResp({ ok: true, cloudConnected: true, post: newPost, posts: updated });
       }
 
@@ -130,7 +153,7 @@ export async function onRequest({ request, env }) {
         const target = posts.find(p => p.id === postId);
         if (!target) return jsonResp({ ok: false, code: 'NOT_FOUND', error: '未找到该帖子' }, 404);
         target.likes = Math.max(0, (target.likes || 0) + delta);
-        await kv.put(POSTS_KEY, JSON.stringify(posts));
+        await storage.set(POSTS_KEY, JSON.stringify(posts));
         return jsonResp({ ok: true, cloudConnected: true, likes: target.likes, posts });
       }
 
@@ -147,13 +170,13 @@ export async function onRequest({ request, env }) {
           text,
           createdAt: new Date().toISOString()
         });
-        await kv.put(POSTS_KEY, JSON.stringify(posts));
+        await storage.set(POSTS_KEY, JSON.stringify(posts));
         return jsonResp({ ok: true, cloudConnected: true, posts });
       }
 
       return jsonResp({ ok: false, code: 'UNKNOWN_ACTION', error: '不支持的操作类型' }, 400);
     } catch (err) {
-      return jsonResp({ ok: false, code: 'KV_WRITE_ERROR', error: `云端更新失败：${err.message}` }, 500);
+      return jsonResp({ ok: false, code: 'STORAGE_WRITE_ERROR', error: `云端更新失败：${err.message}` }, 500);
     }
   }
 

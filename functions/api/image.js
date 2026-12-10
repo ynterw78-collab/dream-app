@@ -1,6 +1,7 @@
 // functions/api/image.js
 // 服务端安全代理：火山方舟即梦同源生图（Seedream /images/generations）
-// 支持任务查询与防重复提交（使用 EdgeOne KV 可持久化任务状态；密钥仅保存在服务端环境变量）
+// 支持任务查询与防重复提交（支持 EdgeOne Blob / KV 持久化任务状态；密钥仅保存在服务端环境变量）
+import { getStore } from '@edgeone/pages-blob';
 
 const CORS_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -22,13 +23,34 @@ const SIZE_MAP = {
   '16:9': '2560x1440'
 };
 
+function getTaskStorage(env) {
+  const e = env || {};
+  const kv = e.DREAM_KV || (typeof DREAM_KV !== 'undefined' ? DREAM_KV : null);
+  if (kv) {
+    return {
+      async get(key) { return await kv.get(key); },
+      async put(key, val) { await kv.put(key, String(val)); }
+    };
+  }
+  try {
+    const blob = getStore('dream-store');
+    if (blob && typeof blob.get === 'function' && typeof blob.set === 'function') {
+      return {
+        async get(key) { return await blob.get(key, { consistency: 'strong' }); },
+        async put(key, val) { await blob.set(key, String(val)); }
+      };
+    }
+  } catch {}
+  return null;
+}
+
 export async function onRequest({ request, env }) {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
   const e = env || {};
-  const kv = e.DREAM_KV || (typeof DREAM_KV !== 'undefined' ? DREAM_KV : null);
+  const kv = getTaskStorage(e);
 
   // GET /api/image?proxyUrl=... ：同域安全代理火山方舟生图结果（解决 Canvas 分享卡片跨域与相册下载）
   if (request.method === 'GET') {
@@ -83,13 +105,13 @@ export async function onRequest({ request, env }) {
       }, 404);
     }
     try {
-      const saved = await kv.get(`img_task:${taskId}`);
+      const saved = await kv.get(`img_tasks/${taskId}.json`);
       if (!saved) {
         return jsonResp({ ok: false, code: 'TASK_NOT_FOUND', error: `未找到任务 ${taskId} 的记录（可能已过期或编号有误）` }, 404);
       }
-      return jsonResp({ ok: true, task: JSON.parse(saved) });
+      return jsonResp({ ok: true, task: typeof saved === 'string' ? JSON.parse(saved) : saved });
     } catch (err) {
-      return jsonResp({ ok: false, code: 'KV_ERROR', error: `查询任务失败：${err.message}` }, 500);
+      return jsonResp({ ok: false, code: 'STORAGE_ERROR', error: `查询任务失败：${err.message}` }, 500);
     }
   }
 
@@ -128,9 +150,9 @@ export async function onRequest({ request, env }) {
   // 防重复提交检查：同一 taskId 已成功则直接复用结果，避免网络抖动重复扣费
   if (kv) {
     try {
-      const existingRaw = await kv.get(`img_task:${taskId}`);
+      const existingRaw = await kv.get(`img_tasks/${taskId}.json`);
       if (existingRaw) {
-        const existing = JSON.parse(existingRaw);
+        const existing = typeof existingRaw === 'string' ? JSON.parse(existingRaw) : existingRaw;
         if (existing.status === 'succeeded' && existing.imageUrl) {
           return jsonResp({ ok: true, reused: true, task: existing });
         }
@@ -138,7 +160,7 @@ export async function onRequest({ request, env }) {
           return jsonResp({ ok: false, code: 'TASK_IN_PROGRESS', taskId, error: '该生图任务正在生成中，请勿重复提交，稍后点击「查询已有任务」获取结果。' }, 409);
         }
       }
-      await kv.put(`img_task:${taskId}`, JSON.stringify({
+      await kv.put(`img_tasks/${taskId}.json`, JSON.stringify({
         taskId,
         status: 'running',
         prompt,
@@ -188,7 +210,7 @@ export async function onRequest({ request, env }) {
     if (!upstream.ok) {
       const msg = parsed?.error?.message || parsed?.message || rawText.slice(0, 180);
       const errTask = { taskId, status: 'failed', prompt, model, error: msg, updatedAt: new Date().toISOString() };
-      if (kv) { try { await kv.put(`img_task:${taskId}`, JSON.stringify(errTask)); } catch {} }
+      if (kv) { try { await kv.put(`img_tasks/${taskId}.json`, JSON.stringify(errTask)); } catch {} }
 
       if (/Safe Experience Mode|usage limit|has been paused/i.test(msg)) {
         return jsonResp({ ok: false, code: 'SAFE_MODE_LIMIT', taskId, error: `火山方舟模型 ${model} 已触发「安心体验模式」额度上限并暂停服务。请前往火山方舟控制台「开通管理」找到该模型，调高限额或关闭「安心体验模式」（确保账户有可用余额）后再试。` }, 429);
@@ -223,7 +245,7 @@ export async function onRequest({ request, env }) {
       imageUrl,
       completedAt: new Date().toISOString()
     };
-    if (kv) { try { await kv.put(`img_task:${taskId}`, JSON.stringify(doneTask)); } catch {} }
+    if (kv) { try { await kv.put(`img_tasks/${taskId}.json`, JSON.stringify(doneTask)); } catch {} }
 
     return jsonResp({ ok: true, task: doneTask });
   } catch (err) {
