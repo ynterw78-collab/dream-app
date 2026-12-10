@@ -1,0 +1,4678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#142b5c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>美梦成真 Dream · 梦境记录与睡眠陪伴</title>
+  <style>
+    :root {
+      --sky-top: #0f234d;
+      --sky-mid: #274c8e;
+      --sky-low: #8db7ea;
+      --mist-bg: #eef5ff;
+      --card-bg: rgba(255, 255, 255, 0.80);
+      --card-strong: rgba(255, 255, 255, 0.94);
+      --card-border: rgba(255, 255, 255, 0.88);
+      --glass-dark: rgba(16, 36, 80, 0.42);
+      --ink: #122449;
+      --ink-sub: #47608a;
+      --ink-muted: #7088ad;
+      --accent: #2c5cc5;
+      --accent-soft: #e3eeff;
+      --accent-glow: rgba(96, 152, 255, 0.35);
+      --danger: #c63e52;
+      --danger-soft: #fdecef;
+      --ok: #1d7a64;
+      --ok-soft: #e4f6f1;
+      --warn: #9a6312;
+      --warn-soft: #fdf4e3;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --shadow-soft: 0 10px 30px rgba(17, 42, 92, 0.10), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      --font-serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background: linear-gradient(180deg, #0b1c44 0%, #1d3f85 26%, #5889d2 56%, #b8d5fa 82%, #f1f7ff 100%);
+      background-attachment: fixed;
+      overscroll-behavior-y: none;
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    /* 蓝白梦核背景层：星光、月晕、柔雾与极轻胶片颗粒（零外链内联） */
+    .dream-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .film-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+    .moon-halo-bg {
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.44) 0%, rgba(196,226,255,0.24) 36%, rgba(114,168,242,0.08) 64%, transparent 78%);
+      filter: blur(22px);
+      animation: haloBreath 8s ease-in-out infinite alternate;
+    }
+    .cloud-veil {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      height: 210px;
+      top: 170px;
+      background:
+        radial-gradient(ellipse 46% 62% at 28% 55%, rgba(255,255,255,0.34) 0%, transparent 72%),
+        radial-gradient(ellipse 52% 58% at 72% 48%, rgba(226,242,255,0.30) 0%, transparent 74%);
+      filter: blur(30px);
+      animation: driftVeil 24s ease-in-out infinite alternate;
+    }
+    @keyframes haloBreath {
+      from { transform: translateX(-50%) scale(0.95); opacity: 0.72; }
+      to { transform: translateX(-50%) scale(1.08); opacity: 1; }
+    }
+    @keyframes driftVeil {
+      from { transform: translate3d(-24px, 0, 0); }
+      to { transform: translate3d(28px, 12px, 0); }
+    }
+    .mist-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(46px);
+      opacity: 0.58;
+      animation: floatMist 18s ease-in-out infinite alternate;
+    }
+    .mist-orb.m1 {
+      width: 280px; height: 280px;
+      top: -60px; right: -50px;
+      background: radial-gradient(circle, rgba(255,255,255,0.88) 0%, rgba(167,208,255,0.38) 55%, transparent 75%);
+    }
+    .mist-orb.m2 {
+      width: 340px; height: 220px;
+      top: 180px; left: -110px;
+      background: radial-gradient(circle, rgba(214,234,255,0.65) 0%, rgba(130,178,242,0.22) 60%, transparent 80%);
+      animation-duration: 24s;
+    }
+    .mist-orb.m3 {
+      width: 360px; height: 260px;
+      bottom: 60px; right: -100px;
+      background: radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(182,213,252,0.3) 65%, transparent 85%);
+      animation-duration: 21s;
+    }
+    .star-dots {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 14% 9%, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1px 1px at 31% 17%, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1.8px 1.8px at 68% 12%, rgba(255,255,255,0.95), transparent),
+        radial-gradient(1.2px 1.2px at 84% 22%, rgba(255,255,255,0.75), transparent),
+        radial-gradient(1px 1px at 46% 6%, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1.5px 1.5px at 22% 28%, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1.2px 1.2px at 76% 31%, rgba(255,255,255,0.6), transparent);
+      animation: twinkle 6s ease-in-out infinite alternate;
+    }
+    @keyframes floatMist {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(18px, -16px, 0) scale(1.06); }
+    }
+    @keyframes twinkle {
+      from { opacity: 0.45; }
+      to { opacity: 0.92; }
+    }
+
+    /* 主容器 */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: calc(14px + var(--safe-top)) 16px calc(94px + var(--safe-bottom));
+    }
+
+    /* 顶部轻量导航 Header */
+    .hero-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px 10px;
+      color: #ffffff;
+    }
+    .hero-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .moon-emblem {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.72));
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      margin: 0;
+      text-shadow: 0 2px 12px rgba(10, 26, 62, 0.35);
+    }
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: rgba(235, 244, 255, 0.80);
+      letter-spacing: 0.05em;
+    }
+
+    /* 梦册首页 · 蓝白梦核艺术主舞台 */
+    .dreamcore-sanctuary {
+      position: relative;
+      text-align: center;
+      padding: 18px 16px 22px;
+      margin-bottom: 18px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(13, 35, 86, 0.44) 0%, rgba(36, 76, 152, 0.30) 56%, rgba(214, 234, 255, 0.22) 100%);
+      border: 1px solid rgba(255,255,255,0.44);
+      box-shadow: 0 20px 46px rgba(10, 28, 74, 0.22), 0 1px 0 rgba(255,255,255,0.58) inset;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #ffffff;
+      overflow: hidden;
+    }
+    .dreamcore-sanctuary::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 120px;
+      top: -36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse, rgba(255,255,255,0.42) 0%, transparent 72%);
+      pointer-events: none;
+    }
+    .sanctuary-moon-wrap {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      margin: 2px auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sanctuary-moon-svg {
+      width: 126px;
+      height: 126px;
+      filter: drop-shadow(0 0 22px rgba(224, 242, 255, 0.90)) drop-shadow(0 0 46px rgba(130, 186, 255, 0.55));
+      animation: floatMoon 7s ease-in-out infinite alternate;
+    }
+    @keyframes floatMoon {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-6px); }
+    }
+    .sanctuary-orbit {
+      transform-origin: 80px 80px;
+      animation: slowSpin 42s linear infinite;
+    }
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .sanctuary-kicker {
+      font-size: 11.5px;
+      letter-spacing: 0.22em;
+      color: rgba(235, 245, 255, 0.86);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .sanctuary-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      line-height: 1.5;
+      margin: 0 0 18px;
+      color: #ffffff;
+      text-shadow: 0 2px 18px rgba(13, 34, 82, 0.35);
+    }
+    .sanctuary-meta {
+      font-size: 12.5px;
+      color: rgba(236, 246, 255, 0.88);
+      margin-bottom: 18px;
+      letter-spacing: 0.03em;
+    }
+    .sanctuary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+    .btn-record-dream {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.96);
+      background: linear-gradient(135deg, #ffffff 0%, #eef6ff 52%, #d8eaff 100%);
+      color: #163370;
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px rgba(13, 35, 86, 0.24),
+        0 0 24px rgba(210, 234, 255, 0.66),
+        0 1px 0 #ffffff inset;
+      transition: transform 0.18s ease, box-shadow 0.22s ease;
+      animation: ctaGlow 3.6s ease-in-out infinite alternate;
+    }
+    .btn-record-dream:active {
+      transform: scale(0.96);
+    }
+    .btn-bedtime-hero {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.56);
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 22px rgba(13, 35, 86, 0.16), 0 1px 0 rgba(255,255,255,0.3) inset;
+      transition: transform 0.16s ease, background 0.18s ease;
+    }
+    .btn-bedtime-hero:active {
+      transform: scale(0.96);
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* 睡前 AI 陪伴聊天页 */
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 280px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 6px 2px 10px;
+    }
+    .chat-msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 86%;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .chat-msg.assistant {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+    .chat-bubble {
+      padding: 11px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .chat-msg.user .chat-bubble {
+      background: linear-gradient(135deg, #2754ba, #4d80e4);
+      color: #ffffff;
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 6px 16px rgba(39, 84, 186, 0.22);
+    }
+    .chat-msg.assistant .chat-bubble {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border: 1px solid rgba(44, 92, 197, 0.14);
+      border-bottom-left-radius: 6px;
+      box-shadow: 0 4px 14px rgba(17, 42, 92, 0.08);
+    }
+    .chat-composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      margin-top: 10px;
+    }
+    @keyframes ctaGlow {
+      from {
+        box-shadow: 0 10px 28px rgba(13, 35, 86, 0.26), 0 0 20px rgba(214, 236, 255, 0.56), 0 1px 0 #ffffff inset;
+      }
+      to {
+        box-shadow: 0 12px 32px rgba(13, 35, 86, 0.30), 0 0 36px rgba(232, 245, 255, 0.92), 0 1px 0 #ffffff inset;
+      }
+    }
+    .sanctuary-pills {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .glass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: rgba(240, 248, 255, 0.94);
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    button.glass-pill {
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease;
+    }
+    button.glass-pill:active {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* 漂浮梦核搜索栏与梦境列表头 */
+    .dream-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 10px;
+      color: rgba(255, 255, 255, 0.95);
+    }
+    .dream-list-head-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-shadow: 0 1px 10px rgba(15, 35, 77, 0.22);
+    }
+    .dream-search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .dream-search-icon {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      width: 16px;
+      height: 16px;
+      stroke: #4c6ea6;
+      fill: none;
+      stroke-width: 2;
+      pointer-events: none;
+    }
+    .dream-search-input {
+      width: 100%;
+      padding: 11px 16px 11px 40px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 255, 255, 0.85) !important;
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 8px 22px rgba(17, 42, 92, 0.08), 0 1px 0 rgba(255,255,255,0.9) inset;
+      font-size: 14px !important;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      color: #f3f8ff;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9ad1ff;
+      box-shadow: 0 0 8px #ffffff;
+    }
+    .status-dot.ok { background: #6ef0c8; }
+    .status-dot.warn { background: #ffd77a; }
+
+    /* 通用卡片与排版 */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-soft), 0 0 0 1px rgba(255,255,255,0.35) inset;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: panelFadeIn 0.28s ease-out both;
+    }
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .privacy-blur {
+      filter: blur(4.5px);
+      user-select: none;
+      transition: filter 0.2s ease;
+    }
+    .card-hero {
+      background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(214,232,255,0.16));
+      border: 1px solid rgba(255,255,255,0.38);
+      color: #ffffff;
+    }
+    .card-hero .muted { color: rgba(235,244,255,0.88); }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0;
+      color: var(--ink);
+      letter-spacing: 0.03em;
+    }
+    .card-hero .section-title { color: #ffffff; }
+
+    .muted { color: var(--ink-muted); font-size: 12.5px; }
+    .subtext { color: var(--ink-sub); font-size: 13.5px; }
+
+    /* 按钮体系 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+      min-height: 40px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #2754ba, #4d80e4);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(39, 84, 186, 0.28);
+    }
+    .btn-deep {
+      background: linear-gradient(135deg, #0f2557, #1f4494);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 37, 87, 0.30);
+    }
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .btn-white {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border: 1px solid rgba(44, 92, 197, 0.16);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-sub);
+      border: 1px solid rgba(71, 96, 138, 0.22);
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      min-height: 32px;
+    }
+    .btn-block { width: 100%; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 返回顶栏 */
+    .sub-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.22);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.36);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+    }
+
+    /* 标签 / 徽章 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-white { background: rgba(255,255,255,0.82); color: var(--ink-sub); }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(44, 92, 197, 0.22);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink-sub);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(44, 92, 197, 0.25);
+    }
+
+    /* 表单元素 */
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-sub);
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="date"], input[type="number"], input[type="url"], textarea, select {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(44, 92, 197, 0.18);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14.5px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(44, 92, 197, 0.14);
+    }
+    textarea { resize: vertical; min-height: 86px; line-height: 1.6; }
+
+    /* 梦境卡片（漂浮梦核玻璃） */
+    .dream-item {
+      display: flex;
+      gap: 13px;
+      padding: 14px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(242, 248, 255, 0.76));
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 10px 26px rgba(17, 44, 98, 0.10), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      animation: panelFadeIn 0.30s ease-out both;
+    }
+    .dream-item:active { transform: scale(0.985); }
+    .dream-thumb {
+      width: 74px;
+      height: 94px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      object-fit: cover;
+      background: linear-gradient(165deg, #132e68 0%, #3d6dc0 50%, #a8cef8 86%, #eef6ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 24px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 6px 16px rgba(24, 54, 118, 0.18), 0 0 0 1px rgba(255,255,255,0.55) inset;
+    }
+    .dream-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dream-meta { flex: 1; min-width: 0; }
+    .dream-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 5px;
+      color: var(--ink);
+      line-height: 1.38;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .dream-date-tag {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .dream-excerpt {
+      font-size: 13px;
+      color: var(--ink-sub);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin: 0 0 9px;
+      line-height: 1.55;
+    }
+
+    /* 呼吸训练气泡 */
+    .breath-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 22px 8px 10px;
+    }
+    .breath-ring {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, rgba(255,255,255,0.98), rgba(173,211,255,0.74) 55%, rgba(62,115,214,0.28) 100%);
+      box-shadow: 0 0 36px rgba(105, 165, 255, 0.45), 0 0 0 12px rgba(255,255,255,0.30);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transform: scale(0.76);
+      transition: transform 4s ease-in-out, box-shadow 4s ease-in-out;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .breath-ring::after {
+      content: "";
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(130, 184, 255, 0.48);
+      opacity: 0.45;
+      transform: scale(0.92);
+      transition: transform 4s ease-in-out, opacity 4s ease-in-out;
+      pointer-events: none;
+    }
+    .breath-ring.inhale {
+      transform: scale(1.08);
+      transition-duration: 4s;
+      box-shadow: 0 0 58px rgba(114, 178, 255, 0.78), 0 0 0 20px rgba(255,255,255,0.42);
+    }
+    .breath-ring.inhale::after {
+      transform: scale(1.16);
+      opacity: 0.92;
+      transition-duration: 4s;
+    }
+    .breath-ring.exhale {
+      transform: scale(0.72);
+      transition-duration: 6s;
+      box-shadow: 0 0 24px rgba(105, 165, 255, 0.3), 0 0 0 8px rgba(255,255,255,0.22);
+    }
+    .breath-ring.exhale::after {
+      transform: scale(0.88);
+      opacity: 0.28;
+      transition-duration: 6s;
+    }
+
+    /* 音乐软件风格助眠播放器 */
+    .audio-panel {
+      background: linear-gradient(155deg, rgba(16, 40, 96, 0.92), rgba(43, 84, 168, 0.88) 65%, rgba(84, 132, 212, 0.86));
+      color: #ffffff;
+      border-radius: 22px;
+      padding: 18px 16px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 32px rgba(14, 36, 86, 0.26), 0 1px 0 rgba(255,255,255,0.28) inset;
+      border: 1px solid rgba(255,255,255,0.26);
+    }
+    .audio-panel .muted { color: rgba(226, 240, 255, 0.86); }
+    .player-top {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 14px;
+    }
+    .player-disc {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 38% 35%, #ffffff 0%, #cde4ff 32%, #2955b3 68%, #0e2252 100%);
+      border: 2px solid rgba(255,255,255,0.62);
+      box-shadow: 0 0 22px rgba(173, 212, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #163370;
+    }
+    .player-disc.spinning {
+      animation: slowSpin 12s linear infinite;
+    }
+    .player-progress-wrap {
+      margin-bottom: 14px;
+    }
+    .player-progress-bar {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.26);
+      outline: none;
+      cursor: pointer;
+    }
+    .player-progress-bar::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255,255,255,0.85);
+      cursor: pointer;
+    }
+    .player-time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(226, 240, 255, 0.84);
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      margin-bottom: 14px;
+    }
+    .ctrl-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.12);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .ctrl-icon-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.24); }
+    .ctrl-play-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #ffffff, #dcecff);
+      color: #15316b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(9, 25, 64, 0.32), 0 0 18px rgba(220, 238, 255, 0.55);
+      transition: transform 0.15s;
+    }
+    .ctrl-play-btn:active { transform: scale(0.93); }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #b7d7ff;
+    }
+
+    /* 首页分段切换（我的梦册 / 睡前聊一聊） */
+    .seg-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: rgba(244, 249, 255, 0.92);
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .seg-tab.active {
+      background: rgba(255, 255, 255, 0.94);
+      color: #163370;
+      box-shadow: 0 3px 10px rgba(14, 36, 86, 0.14);
+    }
+
+    /* 梦友圈头部突出发帖 */
+    .circle-hero {
+      text-align: center;
+      padding: 20px 16px;
+      background: linear-gradient(155deg, rgba(16, 40, 96, 0.48), rgba(46, 88, 170, 0.34) 65%, rgba(214, 234, 255, 0.24));
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      position: relative;
+    }
+    .circle-refresh-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 5px 11px;
+      font-size: 12px;
+      min-height: 28px;
+      color: rgba(240, 248, 255, 0.92);
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    /* 梦核月相星历日历 */
+    .cal-card {
+      background: linear-gradient(175deg, rgba(255, 255, 255, 0.86) 0%, rgba(235, 244, 255, 0.82) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+    }
+    .cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+    .cal-month-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cal-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(20, 48, 108, 0.08), rgba(77, 128, 228, 0.12));
+      border: 1px solid rgba(44, 92, 197, 0.12);
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--ink-sub);
+    }
+    .cal-weekdays, .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .cal-weekdays span {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding-bottom: 5px;
+    }
+    .cal-cell {
+      position: relative;
+      min-height: 58px;
+      border-radius: 14px;
+      padding: 5px 2px 4px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 3px 10px rgba(22, 50, 110, 0.04);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .cal-cell:active { transform: scale(0.95); }
+    .cal-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      cursor: default;
+    }
+    .cal-cell.has-dream {
+      background: linear-gradient(155deg, rgba(224, 238, 255, 0.94), rgba(196, 222, 255, 0.78));
+      border-color: rgba(77, 128, 228, 0.34);
+      box-shadow: 0 5px 14px rgba(44, 92, 197, 0.12);
+    }
+    .cal-cell.has-cover {
+      background-size: cover;
+      background-position: center;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 16px rgba(18, 44, 98, 0.22);
+    }
+    .cal-cell.has-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(12, 30, 72, 0.44) 0%, rgba(18, 44, 98, 0.24) 55%, rgba(12, 30, 72, 0.56) 100%);
+      z-index: 0;
+    }
+    .cal-cell.has-cover > * {
+      position: relative;
+      z-index: 1;
+    }
+    .cal-cell.today {
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 0 2px rgba(77, 128, 228, 0.18);
+    }
+    .cal-cell.selected {
+      background: linear-gradient(145deg, #1b3f8f, #4c82e8) !important;
+      color: #ffffff !important;
+      border-color: #1b3f8f !important;
+      box-shadow: 0 6px 18px rgba(39, 84, 186, 0.36);
+    }
+    .cal-cell.selected::before { display: none; }
+    .cal-day-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+    }
+    .cal-day-num {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.1;
+    }
+    .cal-today-dot {
+      font-size: 8.5px;
+      padding: 0 3px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .cal-cell.selected .cal-today-dot,
+    .cal-cell.has-cover .cal-today-dot {
+      background: rgba(255, 255, 255, 0.9);
+      color: #163370;
+    }
+    .cal-phase {
+      font-size: 11px;
+      opacity: 0.42;
+      line-height: 1;
+    }
+    .cal-marks {
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+      min-height: 14px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .cal-cell.has-cover .cal-marks,
+    .cal-cell.selected .cal-marks {
+      color: #eef6ff;
+      text-shadow: 0 1px 4px rgba(10, 25, 58, 0.45);
+    }
+    .cal-sleep-tag {
+      font-size: 9px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+    .cal-legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(44, 92, 197, 0.14);
+      font-size: 11.5px;
+      color: var(--ink-sub);
+      flex-wrap: wrap;
+    }
+
+    /* 生图状态动画 */
+    .gen-stage {
+      min-height: 220px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(155deg, #163067, #345fa8 58%, #a6cbf5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      color: #ffffff;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .gen-stage img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 12px;
+      display: block;
+    }
+    .pulse-moon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #cde3ff 65%, rgba(255,255,255,0.2));
+      box-shadow: 0 0 32px rgba(255,255,255,0.85);
+      animation: moonPulse 2.2s ease-in-out infinite;
+      margin-bottom: 12px;
+    }
+    @keyframes moonPulse {
+      0%, 100% { transform: scale(0.94); opacity: 0.85; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    /* 底部导航 */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: calc(10px + var(--safe-bottom));
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 456px;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 26px;
+      padding: 6px 4px;
+      box-shadow: 0 12px 32px rgba(15, 35, 77, 0.16);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 18px;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .nav-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    /* 弹窗与 Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(11, 24, 54, 0.52);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 468px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card-strong);
+      border-radius: 24px;
+      padding: 18px 18px calc(18px + var(--safe-bottom));
+      box-shadow: 0 20px 50px rgba(8, 22, 54, 0.32);
+      border: 1px solid #ffffff;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .close-x {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent-soft);
+      color: var(--ink-sub);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 120;
+      background: rgba(16, 36, 78, 0.92);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(10, 25, 58, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .notice-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: var(--accent-soft);
+      color: var(--ink-sub);
+      margin-bottom: 12px;
+    }
+    .notice-box.warn { background: var(--warn-soft); color: var(--warn); }
+    .notice-box.danger { background: var(--danger-soft); color: var(--danger); }
+    .notice-box.ok { background: var(--ok-soft); color: var(--ok); }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--ink-muted);
+    }
+    .empty-state .empty-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.85; }
+
+    .post-card {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid #ffffff;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .avatar-circle {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2754ba, #87b5f0);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+
+    .divider { height: 1px; background: rgba(44, 92, 197, 0.12); margin: 12px 0; }
+    .hidden { display: none !important; }
+    /* 个人主页梦核名片 */
+    .profile-sanctuary {
+      position: relative;
+      text-align: center;
+      padding: 24px 18px 20px;
+      border-radius: 28px;
+      background: linear-gradient(175deg, rgba(13, 35, 86, 0.48) 0%, rgba(42, 82, 162, 0.34) 58%, rgba(224, 240, 255, 0.24) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.44);
+      box-shadow: 0 20px 46px rgba(10, 28, 74, 0.20), 0 1px 0 rgba(255,255,255,0.55) inset;
+      color: #ffffff;
+      overflow: hidden;
+    }
+    .profile-edit-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 5px 12px;
+      min-height: 30px;
+      font-size: 12px;
+      background: rgba(255,255,255,0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.36);
+    }
+    .profile-avatar-halo {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .profile-avatar-halo::before {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255,255,255,0.44);
+      animation: slowSpin 38s linear infinite;
+    }
+    .profile-title-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: #eef6ff;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.32);
+      margin-bottom: 10px;
+    }
+    .profile-motto-quote {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      line-height: 1.65;
+      color: rgba(242, 248, 255, 0.92);
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin: 0 auto 16px;
+      max-width: 310px;
+    }
+    .profile-stats-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .profile-stat-box {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 16px;
+      padding: 10px 6px;
+    }
+    .profile-stat-num {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="dream-bg" aria-hidden="true">
+    <div class="moon-halo-bg"></div>
+    <div class="star-dots"></div>
+    <div class="cloud-veil"></div>
+    <div class="mist-orb m1"></div>
+    <div class="mist-orb m2"></div>
+    <div class="mist-orb m3"></div>
+    <div class="film-grain"></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="hero-header">
+      <div class="hero-brand">
+        <svg class="moon-emblem" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <radialGradient id="moonGrad" cx="35%" cy="32%" r="70%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="55%" stop-color="#dfeeff" />
+              <stop offset="100%" stop-color="#8cb9f5" />
+            </radialGradient>
+            <radialGradient id="moonGlowOuter" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.55)" />
+              <stop offset="65%" stop-color="rgba(182,216,255,0.18)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+            </radialGradient>
+          </defs>
+          <circle cx="32" cy="32" r="31" fill="url(#moonGlowOuter)" />
+          <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.9" stroke-dasharray="3 4" />
+          <path d="M38.5 12.5A20 20 0 1 0 52 44.8a16.5 16.5 0 0 1-13.5-32.3Z" fill="url(#moonGrad)" />
+          <circle cx="45" cy="18" r="2.2" fill="#ffffff" opacity="0.95" />
+          <circle cx="51" cy="26" r="1.3" fill="#ffffff" opacity="0.78" />
+          <circle cx="17" cy="46" r="1.1" fill="#ffffff" opacity="0.72" />
+        </svg>
+        <div>
+          <h1 class="brand-title">美梦成真 Dream</h1>
+          <p class="brand-sub" id="headerSub">本机私密档案 · 蓝白月夜陪伴</p>
+        </div>
+      </div>
+      <button class="status-pill" id="topServicePill" onclick="goTab('profile')" title="查看服务端连接状态">
+        <span class="status-dot" id="topStatusDot"></span>
+        <span id="topStatusText">检测服务中</span>
+      </button>
+    </header>
+
+    <main id="appMain"></main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="主导航">
+    <button class="nav-btn active" data-tab="dreams" onclick="goTab('dreams')">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>梦册</span>
+    </button>
+    <button class="nav-btn" data-tab="melody" onclick="goTab('melody')">
+      <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>梦的旋律</span>
+    </button>
+    <button class="nav-btn" data-tab="calendar" onclick="goTab('calendar')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>梦境日历</span>
+    </button>
+    <button class="nav-btn" data-tab="circle" onclick="goTab('circle')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5A4.5 4.5 0 1 0 12 16.5"/></svg>
+      <span>梦友圈</span>
+    </button>
+    <button class="nav-btn" data-tab="profile" onclick="goTab('profile')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>我的</span>
+    </button>
+  </nav>
+
+  <!-- 通用弹窗 -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalTitle">提示</h2>
+        <button class="close-x" onclick="closeModal()" aria-label="关闭">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // 平台适配层（本机存储与网络请求解耦）
+    const StorageAdapter = {
+      get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+      set(key, val) { localStorage.setItem(key, val); },
+      remove(key) { try { localStorage.removeItem(key); } catch {} }
+    };
+    const ApiAdapter = {
+      async requestJson(url, options = {}) {
+        const res = await fetch(url, options);
+        const data = await res.json().catch(() => ({ ok: false, error: `服务返回异常（HTTP ${res.status}）` }));
+        return { ok: res.ok, status: res.status, data };
+      }
+    };
+    window.DreamAdapters = { StorageAdapter, ApiAdapter };
+
+    const STORAGE_KEY = 'dream_app_cn_v1_data';
+    const CONFIG_KEY = 'dream_app_cn_v1_api_base';
+    const LIKED_KEY = 'dream_app_cn_v1_liked';
+
+    const EMOTION_PRESETS = ['宁静', '释然', '奇妙', '微惘', '温暖', '怀旧', '紧张', '疲惫', '期待'];
+    const ART_STYLES = [
+      { id: '蓝白梦核', label: '蓝白梦核', prompt: '蓝白梦核艺术风格，柔和钴蓝与浅雾白，月光柔晕，微妙胶片颗粒，安静空灵' },
+      { id: '月光水彩', label: '月光水彩', prompt: '透明水彩质感，月色冷蓝与珍珠白晕染，细腻纸纹，轻盈梦境氛围' },
+      { id: '柔和胶片', label: '柔和胶片', prompt: '35mm 柔焦胶片摄影，淡蓝夜空与微光雾气，柔和过曝高光，诗意留白' },
+      { id: '极简插画', label: '极简插画', prompt: '现代极简艺术插画，大面积淡蓝与洁白留白，柔和渐变光影，纯净克制' },
+      { id: '东方淡墨', label: '东方淡墨', prompt: '东方新水墨意境，花青淡蓝与宣纸白雾，空灵留白，温润月影' }
+    ];
+    const ASPECT_RATIOS = ['3:4', '1:1', '9:16', '16:9'];
+    const AVATAR_PRESETS = ['🌙', '☁️', '🫧', '✨', '🌊', '🦢', '🌌', '🐚'];
+    const DREAMER_TITLES = ['弦月拾梦人', '蓝雾漫游者', '云端守夜人', '星海记录官', '浅眠诗旅人', '微光收藏家'];
+
+    const PERSPECTIVES = [
+      { key: 'personal', name: '个人联想', tag: '自我觉察', desc: '围绕情绪与记忆意象展开开放式个人联想' },
+      { key: 'zhougong', name: '周公解梦', tag: '民俗文化视角', desc: '民俗文化意象参考，不宣称古籍逐字依据，不作吉凶预测' },
+      { key: 'zhouyi', name: '周易意象', tag: '文化象征联想', desc: '借自然卦象作哲学与状态联想，不作占卜预测' },
+      { key: 'jung', name: '荣格视角', tag: '分析心理学', desc: '原型、阴影与内在整合意象探索' },
+      { key: 'freud', name: '弗洛伊德视角', tag: '精神分析', desc: '愿望表达、凝缩与移置象征参考' },
+      { key: 'daily', name: '梦与日常经历', tag: '日间残余', desc: '结合白天记忆与睡前记录的现实映射' }
+    ];
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function defaultData() {
+      return {
+        profile: {
+          nickname: '拾月旅人',
+          avatar: '🌙',
+          dreamerTitle: '弦月拾梦人',
+          motto: '把醒来前的一缕蓝雾留作纪念',
+          defaultTimer: 15,
+          defaultStyle: '蓝白梦核',
+          targetBedtime: '23:00',
+          privacyBlur: false
+        },
+        dreams: [
+          {
+            id: 'd_welcome_1',
+            date: todayStr(),
+            title: '月光照进淡蓝玻璃走廊',
+            content: '我沿着一条漂浮在云海上的半透明走廊慢慢走，脚下泛着浅蓝色波纹。尽头是一扇没有锁的白色窗，风吹进来时带着雨后的清凉。',
+            details: '月亮非常大，边缘像柔焦镜头一样发着白蓝光晕。',
+            emotions: ['宁静', '奇妙'],
+            cover: '',
+            coverBackup: '',
+            interpretations: {},
+            studioDraft: null,
+            lastImageTaskId: '',
+            createdAt: new Date().toISOString()
+          }
+        ],
+        bedtimeNotes: [],
+        dailyMeta: {}, // key: YYYY-MM-DD -> { sleepHours, bedtimeSupplement, dreamSupplement, wakeNote }
+        localCirclePosts: []
+      };
+    }
+
+    function loadData() {
+      try {
+        const raw = StorageAdapter.get(STORAGE_KEY);
+        if (!raw) return defaultData();
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultData(),
+          ...parsed,
+          profile: { ...defaultData().profile, ...(parsed.profile || {}) },
+          dreams: Array.isArray(parsed.dreams) ? parsed.dreams : [],
+          bedtimeNotes: Array.isArray(parsed.bedtimeNotes) ? parsed.bedtimeNotes : [],
+          dailyMeta: parsed.dailyMeta && typeof parsed.dailyMeta === 'object' ? parsed.dailyMeta : {},
+          localCirclePosts: Array.isArray(parsed.localCirclePosts) ? parsed.localCirclePosts : []
+        };
+      } catch {
+        return defaultData();
+      }
+    }
+
+    let state = {
+      data: loadData(),
+      tab: 'dreams',
+      homeSection: 'dreams', // 'dreams' | 'bedtime'
+      subView: null, // null | 'dreamDetail' | 'interpret' | 'studio' | 'bedtimeChat'
+      activeDreamId: null,
+      activeBedtimeChatId: null,
+      bedtimeChatSending: false,
+      activePerspective: 'personal',
+      selectedBedtimeIds: [],
+      searchQuery: '',
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(), // 0-11
+      selectedDate: null, // 初始未选择日期，严格不展示下方档案编辑区
+      apiBase: localStorage.getItem(CONFIG_KEY) || '',
+      health: null,
+      healthChecked: false,
+      circlePosts: [],
+      circleCloud: false,
+      circleLoaded: false,
+      likedIds: JSON.parse(localStorage.getItem(LIKED_KEY) || '[]'),
+      // 生图运行时状态
+      studioState: {
+        status: 'idle', // idle | queued | generating | succeeded | failed
+        message: '',
+        submittedPrompt: '',
+        taskId: '',
+        resultUrl: '',
+        refImageBase64: '',
+        style: '蓝白梦核',
+        ratio: '3:4',
+        fields: { place: '', subject: '', action: '', color: '柔和钴蓝与浅雾白', light: '柔和月光光晕', mood: '安静轻盈', view: '中景柔焦', detail: '' },
+        customPrompt: ''
+      },
+      // 呼吸训练状态
+      breath: { running: false, remaining: 60, phase: 'idle', timerId: null, phaseTimeout: null },
+      // 音频状态
+      audio: {
+        playing: false,
+        trackKey: 'moon_piano',
+        trackName: '星雾轻音乐',
+        trackDesc: '柔和五声琶音与淡粉月夜微风',
+        volume: 0.45,
+        timerMin: 15,
+        timerEndAt: 0,
+        elapsedSec: 0,
+        durationSec: 900,
+        aiScore: null,
+        aiDreamTitle: ''
+      }
+    };
+
+    function saveData() {
+      try {
+        StorageAdapter.set(STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {
+        showToast('本机存储空间不足，请导出备份或清理大图');
+      }
+    }
+
+    function getDreamCoverSrc(d) {
+      return (d && (d.cover || d.coverBackup)) || '';
+    }
+
+    function toCanvasSafeImageUrl(url) {
+      if (!url) return '';
+      if (url.startsWith('data:image/') || url.startsWith('/') || url.startsWith(window.location.origin)) return url;
+      if (/^https:\/\/[^/]*(volces\.com|volccdn\.com|byteimg\.com|ibytedtos\.com)\//i.test(url)) {
+        return apiUrl(`/api/image?proxyUrl=${encodeURIComponent(url)}`);
+      }
+      return url;
+    }
+
+    // 将远端 AI 生成图经同域代理压缩缓存为轻量化本机备份，防止临时外链 24h 过期
+    function cacheCoverBackup(dreamId, url) {
+      if (!url || url.startsWith('data:image/')) return;
+      const safeUrl = toCanvasSafeImageUrl(url);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const maxSide = 720;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          const backup = c.toDataURL('image/jpeg', 0.80);
+          const d = state.data.dreams.find(x => x.id === dreamId);
+          if (d && backup.length < 180000) {
+            d.coverBackup = backup;
+            saveData();
+          }
+        } catch {}
+      };
+      img.src = safeUrl;
+    }
+
+    window.onCoverImgError = function(imgEl, dreamId) {
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (d && d.coverBackup && imgEl.src !== d.coverBackup) {
+        imgEl.src = d.coverBackup;
+      }
+    };
+
+    function formatCountdown(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    function apiUrl(path) {
+      const base = (state.apiBase || '').trim().replace(/\/+$/, '');
+      return base ? `${base}${path}` : path;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+    window.closeModal = closeModal;
+
+    // ==================== 服务端健康检测 ====================
+    window.checkHealth = async function checkHealth(silent = true) {
+      const dot = document.getElementById('topStatusDot');
+      const txt = document.getElementById('topStatusText');
+      try {
+        const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        state.health = json;
+        state.healthChecked = true;
+        const llmOk = json?.services?.llm?.configured;
+        const imgOk = json?.services?.image?.configured;
+        if (llmOk && imgOk) {
+          dot.className = 'status-dot ok';
+          txt.textContent = '服务已就绪';
+        } else {
+          dot.className = 'status-dot warn';
+          txt.textContent = '待配置云端密钥';
+        }
+        if (!silent) showToast('已刷新服务端连接状态');
+      } catch {
+        state.health = null;
+        state.healthChecked = true;
+        dot.className = 'status-dot warn';
+        txt.textContent = '本机离线模式';
+        if (!silent) showToast('未检测到服务端代理，当前可离线使用本机功能');
+      }
+      if (state.tab === 'profile') render();
+    };
+
+    // ==================== 内置 Web Audio 助眠引擎 ====================
+    const SoundEngine = {
+      ctx: null,
+      masterGain: null,
+      activeNodes: [],
+      melodyInterval: null,
+      fadeInterval: null,
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = state.audio.volume;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+
+      stop(silent = false) {
+        if (this.melodyInterval) { clearInterval(this.melodyInterval); this.melodyInterval = null; }
+        if (this.fadeInterval) { clearInterval(this.fadeInterval); this.fadeInterval = null; }
+        this.activeNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch {} });
+        this.activeNodes = [];
+        state.audio.playing = false;
+        state.audio.timerEndAt = 0;
+        if (!silent && state.tab === 'melody') render();
+      },
+
+      setVolume(v) {
+        state.audio.volume = v;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
+        }
+      },
+
+      createNoise(type, gainLevel) {
+        const bufferSize = this.ctx.sampleRate * 3;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === 'white') {
+            data[i] = white * 0.25;
+          } else if (type === 'pink') {
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = (b0 + b1 + b2 + white * 0.015) * 0.9;
+          } else {
+            lastOut = (lastOut + 0.02 * white) / 1.02;
+            data[i] = lastOut * 2.4;
+          }
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = type === 'white' ? 1800 : type === 'pink' ? 780 : 320;
+
+        const g = this.ctx.createGain();
+        g.gain.value = gainLevel;
+
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(this.masterGain);
+        src.start();
+        this.activeNodes.push(src, filter, g);
+      },
+
+      playTone(freq, duration = 2.6, amp = 0.14) {
+        if (!this.ctx || !state.audio.playing) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(amp, now + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      },
+
+      start(trackKey, customScore = null, preserveElapsed = false) {
+        this.stop(true);
+        this.ensureCtx();
+        this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.masterGain.gain.setValueAtTime(state.audio.volume, this.ctx.currentTime);
+
+        state.audio.trackKey = trackKey;
+        state.audio.playing = true;
+        state.audio.durationSec = state.audio.timerMin > 0 ? state.audio.timerMin * 60 : 180;
+        if (!preserveElapsed) state.audio.elapsedSec = 0;
+
+        if (trackKey === 'white') {
+          state.audio.trackName = '柔和白噪声';
+          state.audio.trackDesc = '轻柔滤波白噪，隔绝外界杂音';
+          this.createNoise('white', 0.45);
+        } else if (trackKey === 'brown') {
+          state.audio.trackName = '深海低频棕噪';
+          state.audio.trackDesc = '温厚低频海浪底噪，安抚紧绷神经';
+          this.createNoise('brown', 0.65);
+        } else if (trackKey === 'rain') {
+          state.audio.trackName = '月夜微雨';
+          state.audio.trackDesc = '细雨落窗与轻柔低频层次声景';
+          this.createNoise('pink', 0.55);
+          this.createNoise('brown', 0.25);
+        } else if (trackKey === 'moon_piano') {
+          state.audio.trackName = '星雾轻音乐';
+          state.audio.trackDesc = '缓慢五声夜曲琶音 · 零外链离线可用';
+          this.createNoise('pink', 0.10);
+          const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+          const seq = [0, 2, 4, 3, 5, 4, 2, 1];
+          let idx = 0;
+          this.playTone(notes[seq[0]], 3.2, 0.14);
+          this.melodyInterval = setInterval(() => {
+            idx = (idx + 1) % seq.length;
+            this.playTone(notes[seq[idx]], 3.2, 0.13);
+          }, 1850);
+        } else if (trackKey === 'ai_dream' && (customScore || state.audio.aiScore)) {
+          const s = customScore || state.audio.aiScore;
+          state.audio.aiScore = s;
+          state.audio.trackName = `${s.trackTitle}（AI 定制）`;
+          state.audio.trackDesc = s.moodDescription || '专属梦境五声助眠旋律';
+          this.createNoise(s.noiseType || 'pink', s.noiseLevel || 0.10);
+          // 柔和持续低音 Pad
+          const pad = this.ctx.createOscillator();
+          const padGain = this.ctx.createGain();
+          pad.type = 'triangle';
+          pad.frequency.value = s.padRootHz || 130.81;
+          padGain.gain.value = 0.045;
+          pad.connect(padGain);
+          padGain.connect(this.masterGain);
+          pad.start();
+          this.activeNodes.push(pad, padGain);
+
+          const msPerBeat = Math.round((60 / (s.bpm || 56)) * 1000 * 1.4);
+          let step = 0;
+          const playNext = () => {
+            const pIdx = s.pattern[step % s.pattern.length] % s.scaleNotes.length;
+            this.playTone(s.scaleNotes[pIdx], 3.4, 0.14);
+            step++;
+          };
+          playNext();
+          this.melodyInterval = setInterval(playNext, msPerBeat);
+        }
+
+        // 统一进度条推进 + 定时渐弱停止
+        const remainingSec = Math.max(1, state.audio.durationSec - state.audio.elapsedSec);
+        state.audio.timerEndAt = state.audio.timerMin > 0 ? (Date.now() + remainingSec * 1000) : 0;
+        let lastTick = Date.now();
+        this.fadeInterval = setInterval(() => {
+          if (!state.audio.playing) return;
+          const now = Date.now();
+          const delta = (now - lastTick) / 1000;
+          lastTick = now;
+          state.audio.elapsedSec += delta;
+
+          if (state.audio.timerMin > 0) {
+            const leftSec = Math.max(0, state.audio.durationSec - state.audio.elapsedSec);
+            if (leftSec <= 0) {
+              state.audio.elapsedSec = 0;
+              this.stop(false);
+              showToast('定时助眠已轻柔结束');
+              return;
+            }
+            if (leftSec <= 10 && this.masterGain && this.ctx) {
+              const ratio = Math.max(0.01, leftSec / 10);
+              this.masterGain.gain.setTargetAtTime(state.audio.volume * ratio, this.ctx.currentTime, 0.25);
+            }
+          } else if (state.audio.elapsedSec >= state.audio.durationSec) {
+            state.audio.elapsedSec = state.audio.elapsedSec % state.audio.durationSec;
+          }
+          updatePlayerProgressDOM();
+        }, 500);
+
+        render();
+      }
+    };
+
+    function updatePlayerProgressDOM() {
+      const bar = document.getElementById('audioProgressBar');
+      const curEl = document.getElementById('audioCurTime');
+      const durEl = document.getElementById('audioDurTime');
+      if (!bar || !curEl || !durEl) return;
+      const dur = Math.max(1, state.audio.durationSec || 180);
+      const cur = Math.min(dur, Math.max(0, state.audio.elapsedSec || 0));
+      const pct = Math.round((cur / dur) * 1000) / 10;
+      bar.max = dur;
+      bar.value = Math.floor(cur);
+      bar.style.background = `linear-gradient(90deg, #ffffff ${pct}%, rgba(255,255,255,0.26) ${pct}%)`;
+      curEl.textContent = formatCountdown(cur * 1000);
+      durEl.textContent = state.audio.timerMin > 0 ? formatCountdown(dur * 1000) : `${formatCountdown(dur * 1000)} 循环`;
+    }
+
+    // 页面切后台或离开时妥善停止音频与呼吸训练
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (state.audio.playing) SoundEngine.stop(true);
+        if (state.breath.running) stopBreathing(true);
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (state.audio.playing) SoundEngine.stop(true);
+      if (state.breath.running) stopBreathing(true);
+    });
+
+    // ==================== 1分钟舒缓呼吸训练（无憋气） ====================
+    function startBreathing() {
+      stopBreathing(true);
+      state.breath.running = true;
+      state.breath.remaining = 60;
+      state.breath.phase = 'inhale';
+      render();
+
+      const runCycle = () => {
+        if (!state.breath.running) return;
+        state.breath.phase = 'inhale';
+        updateBreathDOM();
+        state.breath.phaseTimeout = setTimeout(() => {
+          if (!state.breath.running) return;
+          state.breath.phase = 'exhale';
+          updateBreathDOM();
+          state.breath.phaseTimeout = setTimeout(runCycle, 6000);
+        }, 4000);
+      };
+      setTimeout(runCycle, 60);
+
+      state.breath.timerId = setInterval(() => {
+        state.breath.remaining -= 1;
+        if (state.breath.remaining <= 0) {
+          stopBreathing(false);
+          showToast('1 分钟舒缓呼吸已完成，愿今夜好眠');
+        } else {
+          updateBreathDOM();
+        }
+      }, 1000);
+    }
+
+    function stopBreathing(silent = false) {
+      if (state.breath.timerId) clearInterval(state.breath.timerId);
+      if (state.breath.phaseTimeout) clearTimeout(state.breath.phaseTimeout);
+      state.breath = { running: false, remaining: 60, phase: 'idle', timerId: null, phaseTimeout: null };
+      if (!silent && state.tab === 'melody') render();
+    }
+
+    function updateBreathDOM() {
+      const ring = document.getElementById('breathRing');
+      const phaseEl = document.getElementById('breathPhaseText');
+      const secEl = document.getElementById('breathRemainText');
+      if (!ring || !phaseEl || !secEl) return;
+      ring.classList.remove('inhale', 'exhale');
+      if (state.breath.phase === 'inhale') {
+        ring.classList.add('inhale');
+        phaseEl.textContent = '缓慢吸气 · 4秒';
+      } else if (state.breath.phase === 'exhale') {
+        ring.classList.add('exhale');
+        phaseEl.textContent = '轻柔呼气 · 6秒';
+      }
+      secEl.textContent = `剩余 ${state.breath.remaining} 秒`;
+    }
+
+    // ==================== 导航切换 ====================
+    window.goTab = function(tab) {
+      if (state.tab === 'melody' && tab !== 'melody' && state.breath.running) {
+        stopBreathing(true);
+      }
+      state.tab = tab;
+      state.subView = null;
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      if (tab === 'circle' && !state.circleLoaded) {
+        loadCirclePosts();
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    // ==================== 辅助：获取某天聚合数据 ====================
+    function getDayAggregate(dateStr) {
+      const dreams = state.data.dreams.filter(d => d.date === dateStr);
+      const bedtimes = state.data.bedtimeNotes.filter(b => b.date === dateStr);
+      const meta = state.data.dailyMeta[dateStr] || {};
+      return { dreams, bedtimes, meta };
+    }
+
+    // ==================== 1. 梦册模块（网站首页 · 蓝白梦核主视觉） ====================
+    function getDreamcoreGreeting() {
+      const hr = new Date().getHours();
+      if (hr >= 5 && hr < 11) return { kicker: 'MORNING SANCTUARY · 晨雾醒处', line1: '微光初醒', line2: '温柔收藏每一场梦' };
+      if (hr >= 11 && hr < 18) return { kicker: 'BLUE SANCTUARY · 蓝白梦境岛', line1: '在柔软蓝雾里', line2: '轻轻歇息与拾梦' };
+      if (hr >= 18 && hr < 23) return { kicker: 'MOONRISE SANCTUARY · 暮色归处', line1: '夜色渐柔', line2: '让思绪与梦轻轻靠岸' };
+      return { kicker: 'MIDNIGHT SANCTUARY · 蓝雾栖息地', line1: '月光轻落', line2: '安放今夜心事与好梦' };
+    }
+
+    const DEFAULT_THUMB_SVG = `
+      <svg viewBox="0 0 74 94" width="74" height="94" aria-hidden="true" style="display:block;width:100%;height:100%;">
+        <defs>
+          <radialGradient id="thGlow" cx="50%" cy="38%" r="48%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#cce4ff" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="37" cy="36" r="24" fill="url(#thGlow)"/>
+        <path d="M41.5 23.5A12.5 12.5 0 1 0 49.8 43.2a10.2 10.2 0 0 1-8.3-19.7Z" fill="#ffffff"/>
+        <circle cx="20" cy="22" r="1.2" fill="#ffffff" opacity="0.85"/>
+        <circle cx="55" cy="27" r="1.5" fill="#ffffff" opacity="0.9"/>
+        <circle cx="51" cy="18" r="0.9" fill="#ffffff" opacity="0.7"/>
+        <ellipse cx="37" cy="84" rx="42" ry="18" fill="rgba(255,255,255,0.42)"/>
+        <ellipse cx="22" cy="89" rx="28" ry="12" fill="rgba(255,255,255,0.68)"/>
+      </svg>
+    `;
+
+    function renderDreamListHtml(queryStr) {
+      const q = (queryStr || '').trim().toLowerCase();
+      const list = state.data.dreams.filter(d => {
+        if (!q) return true;
+        return (d.title || '').toLowerCase().includes(q)
+          || (d.content || '').toLowerCase().includes(q)
+          || (d.emotions || []).some(e => e.toLowerCase().includes(q));
+      }).sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+
+      if (list.length === 0) {
+        return `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">☾</div>
+              <div>${q ? '没有找到匹配的梦境片段' : '梦册还是空白的，点击上方「记一场梦」留住第一缕蓝雾吧'}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      const blurCls = state.data.profile.privacyBlur ? 'privacy-blur' : '';
+      return list.map(d => {
+        const coverSrc = getDreamCoverSrc(d);
+        return `
+        <article class="dream-item" onclick="openDreamDetail('${d.id}')">
+          <div class="dream-thumb">
+            ${coverSrc ? `<img src="${coverSrc}" alt="梦境封面" onerror="onCoverImgError(this,'${d.id}')" />` : DEFAULT_THUMB_SVG}
+          </div>
+          <div class="dream-meta">
+            <span class="dream-date-tag">${escapeHtml(d.date)}</span>
+            <h3 class="dream-title">${escapeHtml(d.title || '无题梦境')}</h3>
+            <p class="dream-excerpt ${blurCls}">${escapeHtml(d.content)}</p>
+            <div class="chip-group" style="gap:5px;">
+              ${(d.emotions || []).map(e => `<span class="badge">${escapeHtml(e)}</span>`).join('')}
+              ${Object.keys(d.interpretations || {}).length ? `<span class="badge badge-ok">已解梦 ${Object.keys(d.interpretations).length} 视角</span>` : ''}
+              ${coverSrc ? `<span class="badge badge-ok">封面</span>` : ''}
+            </div>
+          </div>
+        </article>
+      `;
+      }).join('');
+    }
+
+    function renderDreamsTab() {
+      if (state.subView === 'dreamDetail') return renderDreamDetail();
+      if (state.subView === 'interpret') return renderInterpretView();
+      if (state.subView === 'studio') return renderStudioView();
+      if (state.subView === 'bedtimeChat') return renderBedtimeChatView();
+
+      const greet = getDreamcoreGreeting();
+      return `
+        <section class="dreamcore-sanctuary" aria-label="梦境主舞台">
+          <div class="sanctuary-moon-wrap">
+            <svg class="sanctuary-moon-svg" viewBox="0 0 160 160" aria-hidden="true">
+              <defs>
+                <radialGradient id="heroMoonBody" cx="34%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="56%" stop-color="#e5f2ff" />
+                  <stop offset="100%" stop-color="#9dc7fa" />
+                </radialGradient>
+                <radialGradient id="heroMoonHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.68)" />
+                  <stop offset="48%" stop-color="rgba(196,226,255,0.28)" />
+                  <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+                </radialGradient>
+              </defs>
+              <circle cx="80" cy="80" r="76" fill="url(#heroMoonHalo)" />
+              <g class="sanctuary-orbit">
+                <circle cx="80" cy="80" r="58" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1" stroke-dasharray="3 6" />
+                <circle cx="80" cy="22" r="2.6" fill="#ffffff" />
+                <circle cx="131" cy="108" r="1.8" fill="#e2f0ff" opacity="0.9" />
+                <circle cx="29" cy="106" r="1.4" fill="#ffffff" opacity="0.75" />
+              </g>
+              <circle cx="80" cy="80" r="46" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
+              <path d="M93 38A42 42 0 1 0 121 106a34.5 34.5 0 0 1-28-68Z" fill="url(#heroMoonBody)" />
+              <!-- 梦幻星芒 -->
+              <path d="M114 48 L115.6 52.4 L120 54 L115.6 55.6 L114 60 L112.4 55.6 L108 54 L112.4 52.4 Z" fill="#ffffff" opacity="0.95" />
+              <circle cx="126" cy="68" r="1.8" fill="#ffffff" opacity="0.82" />
+              <circle cx="44" cy="46" r="1.5" fill="#ffffff" opacity="0.76" />
+              <!-- 轻薄云雾带 -->
+              <ellipse cx="76" cy="122" rx="44" ry="8" fill="rgba(255,255,255,0.26)" />
+            </svg>
+          </div>
+          <div class="sanctuary-kicker">${greet.kicker}</div>
+          <h2 class="sanctuary-title">${greet.line1}<br/>${greet.line2}</h2>
+          <div class="sanctuary-actions">
+            <button class="btn-record-dream" onclick="openDreamEditor()">
+              <span>✦</span>
+              <span>记一场梦</span>
+            </button>
+            <button class="btn-bedtime-hero" onclick="openBedtimeEditor()">
+              <span>☾</span>
+              <span>聊点睡前心事</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="dream-list-head" style="margin-bottom:2px;justify-content:center;">
+          <div class="seg-tabs" role="tablist">
+            <button type="button" class="seg-tab ${state.homeSection === 'dreams' ? 'active' : ''}" onclick="setHomeSection('dreams')">我的梦册 (${state.data.dreams.length})</button>
+            <button type="button" class="seg-tab ${state.homeSection === 'bedtime' ? 'active' : ''}" onclick="setHomeSection('bedtime')">睡前小记 (${state.data.bedtimeNotes.length})</button>
+          </div>
+        </div>
+
+        ${state.homeSection === 'dreams' ? `
+          <div class="dream-search-wrap">
+            <svg class="dream-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="dream-search-input" placeholder="搜索梦境标题、画面关键词或情绪…" value="${escapeHtml(state.searchQuery)}" oninput="onDreamSearch(this.value)" />
+          </div>
+          <div id="dreamListContainer">${renderDreamListHtml(state.searchQuery)}</div>
+        ` : renderBedtimeSectionHtml()}
+      `;
+    }
+
+    window.setHomeSection = function(sec) {
+      state.homeSection = sec;
+      render();
+    };
+
+    function renderBedtimeSectionHtml() {
+      const notes = [...state.data.bedtimeNotes].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+      return `
+        <section class="card" style="margin-top:8px;">
+          <div class="muted" style="margin-bottom:12px;">睡前把脑海里的片段与情绪写下来，按日期自动同步到梦境日历，次日解梦可自主关联。</div>
+          ${notes.length === 0 ? `
+            <div class="empty-state" style="padding:20px 8px;">
+              <div class="empty-icon">☁️</div>
+              <div style="margin-bottom:12px;">今晚睡前在想什么？写下来让大脑轻轻放手。</div>
+              <button class="btn btn-primary btn-sm" onclick="openBedtimeEditor()">写下此刻想法</button>
+            </div>
+          ` : notes.map(n => `
+            <div style="background:rgba(255,255,255,0.78);border:1px solid #fff;border-radius:16px;padding:13px;margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+                <span class="badge">${escapeHtml(n.date)} · ${escapeHtml(n.mood || '平静')}</span>
+                <div class="btn-row" style="gap:4px;">
+                  <button class="btn btn-ghost btn-sm" onclick="openBedtimeEditor('${n.id}')">编辑</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteBedtimeNote('${n.id}')">删除</button>
+                </div>
+              </div>
+              <div style="font-size:14px;white-space:pre-wrap;color:var(--ink);margin-bottom:8px;">${escapeHtml(n.content)}</div>
+              ${n.aiReply ? `
+                <div class="notice-box" style="margin-bottom:8px;">
+                  <strong>AI 温和回应：</strong>${escapeHtml(n.aiReply.reply)}
+                  ${(n.aiReply.organizedPoints || []).length ? `<ul style="margin:6px 0 4px;padding-left:18px;">${n.aiReply.organizedPoints.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>` : ''}
+                  ${n.aiReply.sleepTip ? `<div class="muted" style="margin-top:4px;">放松小建议：${escapeHtml(n.aiReply.sleepTip)}</div>` : ''}
+                </div>
+              ` : ''}
+              ${Array.isArray(n.chatHistory) && n.chatHistory.length ? `
+                <div class="notice-box" style="margin-bottom:8px;background:rgba(227,238,255,0.65);">
+                  <strong>AI 陪伴对话（${n.chatHistory.length} 条）：</strong><br/>
+                  <span class="muted">${escapeHtml(n.chatHistory[n.chatHistory.length - 1].content.slice(0, 72))}${n.chatHistory[n.chatHistory.length - 1].content.length > 72 ? '…' : ''}</span>
+                </div>
+              ` : ''}
+              <div class="btn-row">
+                <button class="btn btn-soft btn-sm" onclick="openBedtimeAiChat('${n.id}')">☾ ${Array.isArray(n.chatHistory) && n.chatHistory.length ? '继续和 AI 聊天' : '和 AI 聊一聊'}</button>
+              </div>
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
+
+    window.onDreamSearch = function(val) {
+      state.searchQuery = val;
+      const box = document.getElementById('dreamListContainer');
+      if (box) box.innerHTML = renderDreamListHtml(val);
+    };
+
+    window.openDreamDetail = function(id) {
+      state.activeDreamId = id;
+      state.subView = 'dreamDetail';
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    function renderDreamDetail() {
+      const d = state.data.dreams.find(x => x.id === state.activeDreamId);
+      if (!d) { state.subView = null; return renderDreamsTab(); }
+      const interpKeys = Object.keys(d.interpretations || {});
+      const interpCount = interpKeys.length;
+      const coverSrc = getDreamCoverSrc(d);
+
+      return `
+        <div class="sub-nav">
+          <button class="back-btn" onclick="backToDreamList()">← 返回梦册</button>
+          <span class="badge badge-white">本机私密保存</span>
+        </div>
+
+        <section class="card">
+          ${coverSrc ? `
+            <div style="margin-bottom:14px;border-radius:16px;overflow:hidden;position:relative;background:#163067;">
+              <img src="${coverSrc}" alt="梦境封面" style="width:100%;max-height:320px;object-fit:cover;display:block;cursor:pointer;" onerror="onCoverImgError(this,'${d.id}')" onclick="previewDreamCover('${d.id}')" />
+              <div style="position:absolute;bottom:8px;right:8px;display:flex;gap:6px;">
+                <button class="btn btn-white btn-sm" onclick="shareDreamCover('${d.id}', false)">保存封面</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">
+            <h2 class="section-title" style="font-size:20px;">${escapeHtml(d.title || '无题梦境')}</h2>
+            <span class="muted" style="flex-shrink:0;">${escapeHtml(d.date)}</span>
+          </div>
+
+          <div class="chip-group" style="margin-bottom:12px;">
+            ${(d.emotions || []).map(e => `<span class="badge">${escapeHtml(e)}</span>`).join('') || '<span class="muted">未标注醒来情绪</span>'}
+          </div>
+
+          <div style="white-space:pre-wrap;font-size:15px;line-height:1.75;color:var(--ink);margin-bottom:12px;">${escapeHtml(d.content)}</div>
+
+          ${d.details ? `
+            <div class="notice-box" style="margin-bottom:14px;">
+              <strong>补充细节：</strong><br/>${escapeHtml(d.details)}
+            </div>
+          ` : ''}
+
+          ${interpCount ? `
+            <div style="margin-bottom:12px;">
+              <div class="muted" style="margin-bottom:6px;">已保存的 AI 解梦视角（点按直达）：</div>
+              <div class="chip-group">
+                ${interpKeys.map(k => {
+                  const pObj = PERSPECTIVES.find(x => x.key === k);
+                  return `<button class="chip" onclick="openInterpretPerspective('${d.id}','${k}')">${escapeHtml(pObj ? pObj.name : k)} ✓</button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="divider"></div>
+
+          <div class="grid-2" style="margin-bottom:10px;">
+            <button class="btn btn-primary" onclick="openInterpretView('${d.id}')">多视角 AI 解梦${interpCount ? ` (${interpCount})` : ''}</button>
+            <button class="btn btn-deep" onclick="openStudioView('${d.id}')">梦境画室 · 生图</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <button class="btn btn-white" onclick="openDreamShareCard('${d.id}')">制作分享卡片</button>
+            <button class="btn btn-white" onclick="openPublishToCircle('${d.id}')">发到梦友圈</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <label class="btn btn-ghost btn-sm" style="flex:1;margin:0;cursor:pointer;">
+              ${coverSrc ? '更换本地封面' : '自选本地封面'}
+              <input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadLocalDreamCover('${d.id}', this)" style="display:none;" />
+            </label>
+            ${coverSrc ? `<button class="btn btn-ghost btn-sm" onclick="clearDreamCover('${d.id}')">移除封面</button>` : ''}
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="openDreamEditor('${d.id}')">编辑梦境</button>
+            <button class="btn btn-danger btn-sm" style="flex:1;" onclick="confirmDeleteDream('${d.id}')">删除梦境</button>
+          </div>
+        </section>
+      `;
+    }
+
+    window.togglePrivacyBlur = function() {
+      state.data.profile.privacyBlur = !state.data.profile.privacyBlur;
+      saveData();
+      showToast(state.data.profile.privacyBlur ? '已开启梦册隐私遮罩' : '已关闭梦册隐私遮罩');
+      render();
+    };
+
+    window.openInterpretPerspective = function(dreamId, pKey) {
+      state.activePerspective = pKey;
+      openInterpretView(dreamId);
+    };
+
+    window.uploadLocalDreamCover = function(dreamId, input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+        showToast('仅支持 JPG / PNG / WebP 图片');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 720;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/jpeg', 0.82);
+          const d = state.data.dreams.find(x => x.id === dreamId);
+          if (d) {
+            d.cover = dataUrl;
+            d.coverBackup = dataUrl;
+            saveData();
+            showToast('已将本地图片设为梦境封面');
+            render();
+          }
+        };
+        img.onerror = () => showToast('图片解析失败，请换一张');
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearDreamCover = function(dreamId) {
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (!d) return;
+      d.cover = '';
+      d.coverBackup = '';
+      saveData();
+      showToast('已移除梦境封面');
+      render();
+    };
+
+    window.backToDreamList = function() {
+      state.subView = null;
+      render();
+    };
+
+    window.openDreamEditor = function(editId = null, prefillDate = null) {
+      const existing = editId ? state.data.dreams.find(d => d.id === editId) : null;
+      const selectedEmotions = new Set(existing ? (existing.emotions || []) : []);
+      window._editEmotions = selectedEmotions;
+
+      openModal(existing ? '编辑梦境' : '记录新梦境', `
+        <div class="notice-box">本条梦境默认仅保存在当前设备本机，不会自动公开，也不会未经确认发给 AI。</div>
+        <div class="field">
+          <label>梦境日期</label>
+          <input type="date" id="dmDate" value="${escapeHtml(existing ? existing.date : (prefillDate || todayStr()))}" />
+        </div>
+        <div class="field">
+          <label>梦境标题</label>
+          <input type="text" id="dmTitle" maxlength="60" placeholder="给这场梦起个简短的名字…" value="${escapeHtml(existing ? existing.title : '')}" />
+        </div>
+        <div class="field">
+          <label>原始描述 *</label>
+          <textarea id="dmContent" rows="5" placeholder="趁刚醒来，记录看到的场景、人物、声音或转折…">${escapeHtml(existing ? existing.content : '')}</textarea>
+        </div>
+        <div class="field">
+          <label>补充细节（可选）</label>
+          <textarea id="dmDetails" rows="2" placeholder="光线、颜色、气味或印象最深的小物件…">${escapeHtml(existing ? existing.details : '')}</textarea>
+        </div>
+        <div class="field">
+          <label>醒来时的情绪（可多选或自定义）</label>
+          <div class="chip-group" id="emotionChips">
+            ${EMOTION_PRESETS.map(e => `
+              <button type="button" class="chip ${selectedEmotions.has(e) ? 'active' : ''}" onclick="toggleEditEmotion('${e}', this)">${e}</button>
+            `).join('')}
+          </div>
+          <input type="text" id="dmCustomEmotion" style="margin-top:8px;" placeholder="自定义情绪词（用空格分隔，可选）" value="${escapeHtml((existing?.emotions || []).filter(e => !EMOTION_PRESETS.includes(e)).join(' '))}" />
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="saveDreamEditor('${editId || ''}')">保存到本机梦册</button>
+        </div>
+      `);
+    };
+
+    window.toggleEditEmotion = function(emo, btn) {
+      if (window._editEmotions.has(emo)) {
+        window._editEmotions.delete(emo);
+        btn.classList.remove('active');
+      } else {
+        window._editEmotions.add(emo);
+        btn.classList.add('active');
+      }
+    };
+
+    window.saveDreamEditor = function(editId) {
+      const date = document.getElementById('dmDate').value || todayStr();
+      const title = document.getElementById('dmTitle').value.trim() || '无题之梦';
+      const content = document.getElementById('dmContent').value.trim();
+      const details = document.getElementById('dmDetails').value.trim();
+      const customRaw = document.getElementById('dmCustomEmotion').value.trim();
+      if (!content) {
+        showToast('请先填写梦境原始描述');
+        return;
+      }
+      const customList = customRaw ? customRaw.split(/[\s,，、]+/).filter(Boolean).slice(0, 4) : [];
+      const emotions = Array.from(new Set([...Array.from(window._editEmotions || []), ...customList]));
+
+      if (editId) {
+        const idx = state.data.dreams.findIndex(d => d.id === editId);
+        if (idx !== -1) {
+          state.data.dreams[idx] = { ...state.data.dreams[idx], date, title, content, details, emotions };
+        }
+      } else {
+        const newDream = {
+          id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date, title, content, details, emotions,
+          cover: '',
+          interpretations: {},
+          studioDraft: null,
+          lastImageTaskId: '',
+          createdAt: new Date().toISOString()
+        };
+        state.data.dreams.unshift(newDream);
+        state.activeDreamId = newDream.id;
+      }
+      saveData();
+      closeModal();
+      showToast('已保存到本机梦册，日历已同步更新');
+      render();
+    };
+
+    window.confirmDeleteDream = function(id) {
+      const d = state.data.dreams.find(x => x.id === id);
+      if (!d) return;
+      openModal('确认删除梦境？', `
+        <div class="notice-box danger">
+          即将永久删除「<strong>${escapeHtml(d.title)}</strong>」（${escapeHtml(d.date)}）。<br/>
+          删除后，<strong>梦境日历</strong>中对应日期的该条梦境记录也将同步移除，且无法恢复。
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">保留</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="executeDeleteDream('${id}')">确认删除</button>
+        </div>
+      `);
+    };
+
+    window.executeDeleteDream = function(id) {
+      state.data.dreams = state.data.dreams.filter(d => d.id !== id);
+      saveData();
+      closeModal();
+      if (state.activeDreamId === id) {
+        state.activeDreamId = null;
+        state.subView = null;
+      }
+      showToast('已删除梦境，日历已实时同步更新');
+      render();
+    };
+
+    // ==================== 2. 多视角 AI 解梦 ====================
+    window.openInterpretView = function(dreamId) {
+      state.activeDreamId = dreamId;
+      state.subView = 'interpret';
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (d) {
+        state.selectedBedtimeIds = state.data.bedtimeNotes
+          .filter(b => b.date === d.date)
+          .map(b => b.id);
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    function renderInterpretView() {
+      const d = state.data.dreams.find(x => x.id === state.activeDreamId);
+      if (!d) { state.subView = null; return renderDreamsTab(); }
+
+      const activeP = PERSPECTIVES.find(p => p.key === state.activePerspective) || PERSPECTIVES[0];
+      const savedResult = (d.interpretations || {})[activeP.key];
+      const recentBedtimes = [...state.data.bedtimeNotes].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).slice(0, 6);
+
+      return `
+        <div class="sub-nav">
+          <button class="back-btn" onclick="openDreamDetail('${d.id}')">← 返回梦境详情</button>
+          <span class="badge badge-white">独立单视角按需生成</span>
+        </div>
+
+        <section class="card">
+          <h2 class="section-title" style="margin-bottom:4px;">多视角 AI 解梦</h2>
+          <div class="muted" style="margin-bottom:10px;">当前梦境：${escapeHtml(d.title)}（${escapeHtml(d.date)}）</div>
+          <div class="notice-box" style="margin-bottom:12px;">
+            选中下方任一视角后，<strong>仅会生成该单一视角</strong>的结果。AI 解读用于自我联想与文化探索，不构成医学或心理诊断，也不作未来预测。
+          </div>
+
+          <div class="chip-group" style="margin-bottom:14px;">
+            ${PERSPECTIVES.map(p => {
+              const has = Boolean((d.interpretations || {})[p.key]);
+              return `<button class="chip ${state.activePerspective === p.key ? 'active' : ''}" onclick="selectPerspective('${p.key}')">${p.name}${has ? ' ✓' : ''}</button>`;
+            }).join('')}
+          </div>
+
+          <div style="background:rgba(255,255,255,0.7);border:1px solid rgba(44,92,197,0.14);border-radius:14px;padding:12px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong>${activeP.name}</strong>
+              <span class="badge">${activeP.tag}</span>
+            </div>
+            <div class="muted">${activeP.desc}</div>
+          </div>
+
+          <div class="field">
+            <label>自主选择是否关联睡前记录（可选）</label>
+            ${recentBedtimes.length === 0 ? `<div class="muted">暂无已保存的睡前小记，可在首页「聊点睡前心事」中记录。</div>` : `
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${recentBedtimes.map(b => `
+                  <label style="display:flex;align-items:flex-start;gap:8px;background:rgba(255,255,255,0.68);padding:8px 10px;border-radius:10px;margin:0;cursor:pointer;font-weight:400;">
+                    <input type="checkbox" style="width:auto;margin-top:3px;" ${state.selectedBedtimeIds.includes(b.id) ? 'checked' : ''} onchange="toggleBedtimeAttach('${b.id}', this.checked)" />
+                    <span style="font-size:12.5px;color:var(--ink-sub);">
+                      <strong>${escapeHtml(b.date)}</strong>（${escapeHtml(b.mood || '平静')}）：${escapeHtml(b.content.slice(0, 65))}${b.content.length > 65 ? '…' : ''}
+                    </span>
+                  </label>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          ${savedResult ? `
+            <div class="divider"></div>
+            <div id="interpResultCard">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="badge badge-ok">${activeP.name} · 解读卡片</span>
+                <span class="muted">${escapeHtml(savedResult.generatedAt || '')}</span>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div class="muted" style="margin-bottom:3px;">主题摘要</div>
+                <div style="font-size:14.5px;line-height:1.7;color:var(--ink);">${escapeHtml(savedResult.summary)}</div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div class="muted" style="margin-bottom:4px;">可能的联想</div>
+                <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--ink-sub);line-height:1.65;">
+                  ${(savedResult.associations || []).map(a => `<li style="margin-bottom:5px;">${escapeHtml(a)}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="notice-box" style="background:rgba(227,238,255,0.75);">
+                <strong>自我反思问题：</strong><br/>${escapeHtml(savedResult.reflectionQuestion)}
+              </div>
+              <div class="muted" style="margin-bottom:12px;">
+                来源与说明：${escapeHtml(savedResult.sourceNote || activeP.desc)}（模型：${escapeHtml(savedResult.model || '国产大模型代理')} · 仅供参考，不代表医学或心理诊断）
+              </div>
+              <div class="btn-row" style="align-items:center;">
+                <button class="btn ${savedResult.feedback === 'helpful' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setInterpFeedback('${d.id}','${activeP.key}','helpful')">有启发</button>
+                <button class="btn ${savedResult.feedback === 'off' ? 'btn-danger' : 'btn-ghost'} btn-sm" onclick="setInterpFeedback('${d.id}','${activeP.key}','off')">不够贴切</button>
+                <button class="btn btn-soft btn-sm" style="margin-left:auto;" onclick="confirmRunInterpret('${d.id}','${activeP.key}')">重新生成此视角</button>
+              </div>
+            </div>
+          ` : `
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary btn-block" id="btnGenInterp" onclick="confirmRunInterpret('${d.id}','${activeP.key}')">
+                生成「${activeP.name}」解读
+              </button>
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    window.selectPerspective = function(key) {
+      state.activePerspective = key;
+      render();
+    };
+
+    window.toggleBedtimeAttach = function(id, checked) {
+      if (checked) {
+        if (!state.selectedBedtimeIds.includes(id)) state.selectedBedtimeIds.push(id);
+      } else {
+        state.selectedBedtimeIds = state.selectedBedtimeIds.filter(x => x !== id);
+      }
+    };
+
+    window.setInterpFeedback = function(dreamId, pKey, fb) {
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (!d || !d.interpretations?.[pKey]) return;
+      d.interpretations[pKey].feedback = fb;
+      saveData();
+      showToast(fb === 'helpful' ? '已记录反馈：有启发' : '已记录反馈，可点击重新生成');
+      render();
+    };
+
+    window.confirmRunInterpret = function(dreamId, pKey) {
+      const pCfg = PERSPECTIVES.find(p => p.key === pKey);
+      const llmInfo = state.health?.services?.llm;
+      const providerLabel = llmInfo?.provider || '服务端国产大模型代理（非 Gemini）';
+      const attachCount = state.selectedBedtimeIds.length;
+
+      openModal('AI 解梦授权与隐私确认', `
+        <div class="notice-box">
+          <strong>即将发送的内容：</strong><br/>
+          1. 当前梦境的标题、描述、细节与情绪<br/>
+          2. 关联的睡前记录：${attachCount > 0 ? `已勾选 ${attachCount} 条` : '未关联'}<br/>
+          3. 解读视角：仅「${pCfg.name}」
+        </div>
+        <div class="notice-box warn">
+          <strong>服务来源与边界：</strong><br/>
+          将通过您的服务端安全代理（<code>/api/chat</code>）调用 <strong>${escapeHtml(providerLabel)}</strong>（可能消耗对应平台 Token 额度）。结果仅供自我联想与文化探索，不代表医学或心理诊断。
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="executeInterpret('${dreamId}','${pKey}')">同意并生成</button>
+        </div>
+      `);
+    };
+
+    window.executeInterpret = async function(dreamId, pKey) {
+      closeModal();
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (!d) return;
+
+      const attachedTexts = state.data.bedtimeNotes
+        .filter(b => state.selectedBedtimeIds.includes(b.id))
+        .map(b => `[${b.date} ${b.mood || ''}] ${b.content}`)
+        .join('\n');
+
+      openModal('正在生成解读…', `
+        <div style="text-align:center;padding:24px 8px;">
+          <div class="pulse-moon" style="margin:0 auto 14px;"></div>
+          <div style="font-weight:600;margin-bottom:6px;">正在通过国产大模型代理生成单一视角解读</div>
+          <div class="muted">请稍候，通常需要 5~15 秒</div>
+        </div>
+      `);
+
+      try {
+        const res = await fetch(apiUrl('/api/chat'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'interpret',
+            perspective: pKey,
+            dream: { title: d.title, content: d.content, details: d.details, emotions: d.emotions },
+            bedtimeText: attachedTexts
+          })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `服务返回异常（HTTP ${res.status}）` }));
+        if (!res.ok || !data.ok) {
+          openModal('解梦未能完成', `
+            <div class="notice-box danger"><strong>状态说明：</strong><br/>${escapeHtml(data.error || '服务端代理未连接或配置缺失。请确认已部署到腾讯云 EdgeOne Pages 并设置 LLM_API_KEY 与 LLM_MODEL。')}</div>
+            <div class="btn-row">
+              <button class="btn btn-white" style="flex:1;" onclick="closeModal();goTab('profile')">检查服务配置</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="closeModal()">知道了</button>
+            </div>
+          `);
+          return;
+        }
+        d.interpretations = d.interpretations || {};
+        d.interpretations[pKey] = {
+          ...data.result,
+          model: data.model || '国产大模型',
+          generatedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+          feedback: ''
+        };
+        saveData();
+        closeModal();
+        showToast('解读已生成并保存在本机');
+        render();
+      } catch (err) {
+        openModal('网络连接异常', `
+          <div class="notice-box danger">无法连接到服务端接口 <code>/api/chat</code>：${escapeHtml(err.message)}。<br/>若您正直接打开本地 HTML 文件，请先按 README 部署至腾讯云 EdgeOne Pages。</div>
+          <button class="btn btn-primary btn-block" onclick="closeModal()">关闭</button>
+        `);
+      }
+    };
+
+    // ==================== 3. 梦境画室与即梦生图 ====================
+    window.openStudioView = function(dreamId) {
+      state.activeDreamId = dreamId;
+      state.subView = 'studio';
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      const st = state.studioState;
+      st.style = state.data.profile.defaultStyle || '蓝白梦核';
+      if (d) {
+        st.fields = {
+          place: d.studioDraft?.place || '',
+          subject: d.studioDraft?.subject || (d.title || ''),
+          action: d.studioDraft?.action || '',
+          color: d.studioDraft?.color || '柔和钴蓝、月光白与浅雾色',
+          light: d.studioDraft?.light || '柔和月晕背光与细腻光效',
+          mood: d.studioDraft?.mood || ((d.emotions || []).join('、') || '安静、轻盈、微茫'),
+          view: d.studioDraft?.view || '电影感中景柔焦',
+          detail: d.studioDraft?.detail || (d.details || (d.content || '').slice(0, 80))
+        };
+        st.customPrompt = buildPromptFromFields(st.fields, st.style);
+        st.taskId = d.lastImageTaskId || '';
+        st.resultUrl = d.cover || '';
+        st.status = d.cover ? 'succeeded' : 'idle';
+        st.message = d.cover ? '已加载该梦境当前封面' : '';
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    function buildPromptFromFields(f, styleId) {
+      const styleObj = ART_STYLES.find(s => s.id === styleId) || ART_STYLES[0];
+      const parts = [
+        f.place ? `地点场景：${f.place}` : '',
+        f.subject ? `人物与主体：${f.subject}` : '',
+        f.action ? `动态与动作：${f.action}` : '',
+        f.color ? `主色调：${f.color}` : '',
+        f.light ? `光线氛围：${f.light}` : '',
+        f.mood ? `情绪气质：${f.mood}` : '',
+        f.view ? `镜头视角：${f.view}` : '',
+        f.detail ? `最清晰的细节：${f.detail}` : '',
+        `艺术风格：${styleObj.prompt}`
+      ].filter(Boolean);
+      return parts.join('；');
+    }
+
+    function renderStudioView() {
+      const d = state.data.dreams.find(x => x.id === state.activeDreamId);
+      if (!d) { state.subView = null; return renderDreamsTab(); }
+      const st = state.studioState;
+      const imgSvc = state.health?.services?.image;
+
+      return `
+        <div class="sub-nav">
+          <button class="back-btn" onclick="openDreamDetail('${d.id}')">← 返回梦境详情</button>
+          <span class="badge ${imgSvc?.configured ? 'badge-ok' : 'badge-warn'}">${imgSvc?.configured ? '即梦方舟代理已配置' : '待配置即梦环境变量'}</span>
+        </div>
+
+        <section class="card">
+          <h2 class="section-title" style="margin-bottom:4px;">梦境画室 · 即梦生图</h2>
+          <div class="muted" style="margin-bottom:10px;">对应梦境：${escapeHtml(d.title)} · 成功后自动设为封面</div>
+
+          ${!imgSvc?.configured ? `
+            <div class="notice-box warn">
+              <strong>未检测到云端生图配置：</strong>为保障安全，密钥绝不写入前端网页。请在腾讯云 EdgeOne Pages 环境变量中配置 <code>ARK_API_KEY</code>（或 <code>IMAGE_API_KEY</code>）及 <code>IMAGE_MODEL</code>（火山方舟即梦同源 Seedream 模型 ID）后即可生图。
+            </div>
+          ` : ''}
+
+          <!-- 画面与状态展示区 -->
+          <div class="gen-stage" id="studioStage">
+            ${st.status === 'queued' || st.status === 'generating' ? `
+              <div class="pulse-moon"></div>
+              <div style="font-weight:600;margin-bottom:4px;">${st.status === 'queued' ? '任务排队中…' : '即梦生图绘制中…'}</div>
+              <div style="font-size:12.5px;opacity:0.9;">${escapeHtml(st.message || '正在通过服务端安全代理请求火山方舟 Seedream')}</div>
+              ${st.taskId ? `<div style="font-size:11.5px;margin-top:8px;opacity:0.85;">任务号：${escapeHtml(st.taskId)}</div>` : ''}
+            ` : st.resultUrl ? `
+              <img src="${st.resultUrl}" alt="梦境生成画面" onclick="previewStudioResult()" style="cursor:pointer;" />
+              <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <button class="btn btn-white btn-sm" onclick="previewStudioResult()">全屏预览</button>
+                <button class="btn btn-white btn-sm" onclick="shareStudioResult(false)">保存到相册/下载</button>
+              </div>
+            ` : `
+              <div style="font-size:34px;margin-bottom:6px;">🌕</div>
+              <div style="font-weight:500;">填写下方梦境画面模板，确认后开始绘制</div>
+              <div style="font-size:12px;opacity:0.85;margin-top:4px;">支持参考图 · 生成成功后自动设为本梦境封面</div>
+            `}
+          </div>
+
+          ${st.status === 'failed' ? `
+            <div class="notice-box danger">
+              <strong>生成失败：</strong>${escapeHtml(st.message)}
+              ${st.taskId ? `<br/>本次任务编号：<code>${escapeHtml(st.taskId)}</code>（网络波动时可先点击下方「查询已有任务」，避免重复扣费）` : ''}
+            </div>
+          ` : ''}
+
+          ${st.submittedPrompt ? `
+            <div class="notice-box" style="font-size:12px;">
+              <strong>实际提交提示词：</strong>${escapeHtml(st.submittedPrompt)}
+            </div>
+          ` : ''}
+
+          <!-- 查询已有任务（防重复提交） -->
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <input type="text" id="queryTaskInput" placeholder="输入已有任务编号查询结果（防重复提交）" value="${escapeHtml(st.taskId)}" style="flex:1;font-size:13px;" />
+            <button class="btn btn-soft btn-sm" style="white-space:nowrap;" onclick="queryExistingImageTask()">查询任务</button>
+          </div>
+
+          <div class="divider"></div>
+          <div style="font-weight:600;margin-bottom:8px;font-size:14px;">梦境画面描述模板</div>
+          <div class="grid-2">
+            <div class="field"><label>地点</label><input type="text" value="${escapeHtml(st.fields.place)}" oninput="updateStudioField('place', this.value)" placeholder="如：云海上的玻璃车站" /></div>
+            <div class="field"><label>人物或主体</label><input type="text" value="${escapeHtml(st.fields.subject)}" oninput="updateStudioField('subject', this.value)" placeholder="如：发光的弯月与白衣背影" /></div>
+            <div class="field"><label>动作</label><input type="text" value="${escapeHtml(st.fields.action)}" oninput="updateStudioField('action', this.value)" placeholder="如：缓步走过水面倒影" /></div>
+            <div class="field"><label>色彩</label><input type="text" value="${escapeHtml(st.fields.color)}" oninput="updateStudioField('color', this.value)" /></div>
+            <div class="field"><label>光线</label><input type="text" value="${escapeHtml(st.fields.light)}" oninput="updateStudioField('light', this.value)" /></div>
+            <div class="field"><label>情绪</label><input type="text" value="${escapeHtml(st.fields.mood)}" oninput="updateStudioField('mood', this.value)" /></div>
+            <div class="field"><label>视角</label><input type="text" value="${escapeHtml(st.fields.view)}" oninput="updateStudioField('view', this.value)" /></div>
+            <div class="field"><label>最清晰的细节</label><input type="text" value="${escapeHtml(st.fields.detail)}" oninput="updateStudioField('detail', this.value)" /></div>
+          </div>
+
+          <div class="field">
+            <label>画风选择</label>
+            <div class="chip-group">
+              ${ART_STYLES.map(s => `<button type="button" class="chip ${st.style === s.id ? 'active' : ''}" onclick="setStudioStyle('${s.id}')">${s.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>画幅比例</label>
+            <div class="chip-group">
+              ${ASPECT_RATIOS.map(r => `<button type="button" class="chip ${st.ratio === r ? 'active' : ''}" onclick="setStudioRatio('${r}')">${r}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>参考图（可选，仅支持 JPG/PNG/WebP）</label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onchange="handleRefImageUpload(this)" style="font-size:13px;" />
+            ${st.refImageBase64 ? `
+              <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+                <img src="${st.refImageBase64}" style="width:56px;height:56px;border-radius:10px;object-fit:cover;border:1px solid #fff;" />
+                <span class="muted" style="flex:1;">已附带参考图（将随提交发送给生图代理）</span>
+                <button class="btn btn-danger btn-sm" onclick="clearRefImage()">移除</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="field">
+            <label>最终提交描述（可自由微调）</label>
+            <textarea id="studioFinalPrompt" rows="3" oninput="updateStudioCustomPrompt(this.value)">${escapeHtml(st.customPrompt)}</textarea>
+          </div>
+
+          <button class="btn btn-primary btn-block" onclick="confirmSubmitImage()">确认参数并提交生图</button>
+        </section>
+      `;
+    }
+
+    window.updateStudioField = function(key, val) {
+      state.studioState.fields[key] = val;
+      state.studioState.customPrompt = buildPromptFromFields(state.studioState.fields, state.studioState.style);
+      const ta = document.getElementById('studioFinalPrompt');
+      if (ta) ta.value = state.studioState.customPrompt;
+    };
+
+    window.updateStudioCustomPrompt = function(val) {
+      state.studioState.customPrompt = val;
+    };
+
+    window.setStudioStyle = function(styleId) {
+      state.studioState.style = styleId;
+      state.studioState.customPrompt = buildPromptFromFields(state.studioState.fields, styleId);
+      render();
+    };
+
+    window.setStudioRatio = function(r) {
+      state.studioState.ratio = r;
+      render();
+    };
+
+    window.handleRefImageUpload = function(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+        showToast('图片格式不支持，请选择 JPG / PNG / WebP');
+        input.value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('原图过大，请选择 10MB 以内的图片');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 960;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          state.studioState.refImageBase64 = c.toDataURL('image/jpeg', 0.85);
+          showToast('参考图已加载并优化体积');
+          render();
+        };
+        img.onerror = () => showToast('参考图解析失败，请换一张图片');
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearRefImage = function() {
+      state.studioState.refImageBase64 = '';
+      render();
+    };
+
+    window.confirmSubmitImage = function() {
+      const st = state.studioState;
+      const prompt = (st.customPrompt || '').trim();
+      if (!prompt) {
+        showToast('请先填写梦境画面描述');
+        return;
+      }
+      openModal('确认提交即梦/方舟生图任务', `
+        <div class="notice-box">
+          <strong>描述词：</strong>${escapeHtml(prompt)}<br/>
+          <strong>画风：</strong>${escapeHtml(st.style)} · <strong>画幅：</strong>${escapeHtml(st.ratio)}<br/>
+          <strong>参考图：</strong>${st.refImageBase64 ? '已附加（将加密传输至生图代理）' : '未附加'}
+        </div>
+        <div class="notice-box warn">
+          <strong>费用与授权提醒：</strong><br/>
+          本次提交将通过服务端安全代理调用火山方舟即梦同源生图接口（Seedream），<strong>可能按张产生 API 费用或扣减您的方舟额度</strong>。请确认无误后再提交。
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">返回修改</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="executeImageGeneration()">确认扣额并生成</button>
+        </div>
+      `);
+    };
+
+    window.executeImageGeneration = async function() {
+      closeModal();
+      const d = state.data.dreams.find(x => x.id === state.activeDreamId);
+      const st = state.studioState;
+      const prompt = (st.customPrompt || '').trim();
+      const newTaskId = `dream_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      st.status = 'queued';
+      st.taskId = newTaskId;
+      st.submittedPrompt = prompt;
+      st.message = '已生成唯一防重任务号，正在向云端安全代理排队提交…';
+      if (d) {
+        d.studioDraft = { ...st.fields };
+        d.lastImageTaskId = newTaskId;
+        saveData();
+      }
+      render();
+      // 提交后自动平滑滚动到顶部生图状态展示区
+      requestAnimationFrame(() => {
+        const stage = document.getElementById('studioStage');
+        if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      setTimeout(() => {
+        if (state.studioState.status === 'queued') {
+          state.studioState.status = 'generating';
+          state.studioState.message = '即梦同源模型正在绘制梦境画面，请勿重复点击…';
+          if (state.subView === 'studio') render();
+        }
+      }, 900);
+
+      try {
+        const res = await fetch(apiUrl('/api/image'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            taskId: newTaskId,
+            prompt,
+            aspectRatio: st.ratio,
+            style: st.style,
+            refImageBase64: st.refImageBase64
+          })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !data.ok || !data.task?.imageUrl) {
+          st.status = 'failed';
+          st.message = data.error || '服务端代理未连接或未配置生图环境变量。';
+          render();
+          return;
+        }
+
+        st.status = 'succeeded';
+        st.resultUrl = data.task.imageUrl;
+        st.message = data.reused ? '已复用已有任务结果，未重复扣费' : '绘制完成，已自动设为本梦境封面';
+        if (d) {
+          d.cover = data.task.imageUrl;
+          d.lastImageTaskId = data.task.taskId || newTaskId;
+          saveData();
+          cacheCoverBackup(d.id, data.task.imageUrl);
+        }
+        showToast('梦境画面已生成并设为封面');
+        render();
+      } catch (err) {
+        st.status = 'failed';
+        st.message = `连接生图接口失败：${err.message}。若怀疑已提交成功，可点击「查询任务」核对结果。`;
+        render();
+      }
+    };
+
+    window.queryExistingImageTask = async function() {
+      const input = document.getElementById('queryTaskInput');
+      const taskId = (input?.value || '').trim();
+      if (!taskId) { showToast('请输入要查询的任务编号'); return; }
+      showToast('正在查询任务状态…');
+      try {
+        const res = await fetch(apiUrl(`/api/image?taskId=${encodeURIComponent(taskId)}`));
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !data.ok) {
+          showToast(data.error || '未查到该任务');
+          return;
+        }
+        const task = data.task;
+        state.studioState.taskId = task.taskId;
+        state.studioState.submittedPrompt = task.prompt || '';
+        if (task.status === 'succeeded' && task.imageUrl) {
+          state.studioState.status = 'succeeded';
+          state.studioState.resultUrl = task.imageUrl;
+          state.studioState.message = '已找回历史任务结果并设为梦境封面';
+          const d = state.data.dreams.find(x => x.id === state.activeDreamId);
+          if (d) { d.cover = task.imageUrl; saveData(); cacheCoverBackup(d.id, task.imageUrl); }
+          showToast('已找回生成结果并更新封面');
+        } else if (task.status === 'running') {
+          state.studioState.status = 'generating';
+          state.studioState.message = '该任务仍在生成中，请稍后再查询。';
+        } else {
+          state.studioState.status = 'failed';
+          state.studioState.message = task.error || '该任务此前执行失败。';
+        }
+        render();
+      } catch (err) {
+        showToast(`查询失败：${err.message}`);
+      }
+    };
+
+    // ==================== 4. 梦的旋律：助眠音乐与舒缓呼吸 ====================
+    function getAvailableTrackKeys() {
+      const keys = ['moon_piano', 'rain', 'brown', 'white'];
+      if (state.audio.aiScore) keys.unshift('ai_dream');
+      return keys;
+    }
+
+    function renderMelodyTab() {
+      const au = state.audio;
+      const br = state.breath;
+      const dreams = state.data.dreams;
+      const dur = Math.max(1, au.timerMin > 0 ? au.timerMin * 60 : (au.durationSec || 180));
+      const cur = Math.min(dur, Math.max(0, au.elapsedSec || 0));
+      const pct = Math.round((cur / dur) * 1000) / 10;
+
+      return `
+        <section class="card card-hero">
+          <div class="section-head" style="margin-bottom:4px;">
+            <div>
+              <h2 class="section-title">梦的旋律</h2>
+              <div class="muted">柔和助眠声景 · AI 梦境编曲 · 1 分钟舒缓呼吸</div>
+            </div>
+            <span class="badge badge-white">${au.playing ? '播放中' : '已暂停'}</span>
+          </div>
+        </section>
+
+        <!-- 音乐软件风格播放器 -->
+        <section class="card">
+          <div class="audio-panel">
+            <div class="player-top">
+              <div class="player-disc ${au.playing ? 'spinning' : ''}" aria-hidden="true">☾</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-family:var(--font-serif);font-weight:600;font-size:17px;letter-spacing:0.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(au.trackName)}</div>
+                <div class="muted" style="font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(au.trackDesc || '柔和月夜声景 · 离开页面自动停止')}</div>
+              </div>
+            </div>
+
+            <!-- 交互式进度条 -->
+            <div class="player-progress-wrap">
+              <input type="range" id="audioProgressBar" class="player-progress-bar" min="0" max="${dur}" step="1" value="${Math.floor(cur)}" style="background:linear-gradient(90deg, #ffffff ${pct}%, rgba(255,255,255,0.26) ${pct}%);" oninput="onAudioSeek(this.value)" aria-label="播放进度" />
+              <div class="player-time-row">
+                <span id="audioCurTime">${formatCountdown(cur * 1000)}</span>
+                <span id="audioDurTime">${au.timerMin > 0 ? formatCountdown(dur * 1000) : `${formatCountdown(dur * 1000)} 循环`}</span>
+              </div>
+            </div>
+
+            <!-- 居中播放控制键 -->
+            <div class="player-controls">
+              <button class="ctrl-icon-btn" onclick="switchTrackStep(-1)" aria-label="上一首" title="上一首">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              </button>
+              <button class="ctrl-play-btn" onclick="toggleAudioPlay()" aria-label="${au.playing ? '暂停' : '播放'}">
+                ${au.playing
+                  ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>`
+                  : `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="margin-left:2px;"><path d="M7 5.5v13l11-6.5z"/></svg>`}
+              </button>
+              <button class="ctrl-icon-btn" onclick="switchTrackStep(1)" aria-label="下一首" title="下一首">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+              </button>
+            </div>
+
+            <div class="range-row">
+              <span style="font-size:12px;">音量</span>
+              <input type="range" min="0.05" max="1" step="0.05" value="${au.volume}" oninput="onVolumeChange(this.value)" />
+              <span id="audioVolumePct" style="font-size:12px;width:34px;text-align:right;">${Math.round(au.volume * 100)}%</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;">
+              <span style="font-size:12px;opacity:0.9;">定时渐弱：</span>
+              ${[0, 5, 15, 30, 60].map(m => `
+                <button class="btn btn-sm ${au.timerMin === m ? 'btn-white' : 'btn-ghost'}" style="${au.timerMin === m ? '' : 'color:#e6f1ff;border-color:rgba(255,255,255,0.35);'}" onclick="setAudioTimer(${m})">${m === 0 ? '不定时' : m + '分'}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="font-weight:600;font-size:14px;margin-bottom:8px;">内置声景与轻音乐</div>
+          <div class="chip-group" style="margin-bottom:14px;">
+            ${au.aiScore ? `<button class="chip ${au.trackKey === 'ai_dream' ? 'active' : ''}" onclick="playAiSavedScore()">✦ ${escapeHtml(au.aiScore.trackTitle)}</button>` : ''}
+            <button class="chip ${au.trackKey === 'moon_piano' ? 'active' : ''}" onclick="playBuiltinTrack('moon_piano')">星雾轻音乐</button>
+            <button class="chip ${au.trackKey === 'rain' ? 'active' : ''}" onclick="playBuiltinTrack('rain')">月夜微雨</button>
+            <button class="chip ${au.trackKey === 'brown' ? 'active' : ''}" onclick="playBuiltinTrack('brown')">低频棕噪</button>
+            <button class="chip ${au.trackKey === 'white' ? 'active' : ''}" onclick="playBuiltinTrack('white')">柔和白噪声</button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="section-head" style="margin-bottom:6px;">
+            <span style="font-weight:600;font-size:14px;">AI 梦境定制助眠音乐</span>
+            <span class="badge">AI 编曲 + 本地合成</span>
+          </div>
+          <div class="muted" style="margin-bottom:10px;">
+            根据您选中的梦境情绪生成专属五声夜曲，生成后自动载入上方音乐播放器演奏（授权后调用，仅消耗极少量文本 Token）。
+          </div>
+          ${dreams.length === 0 ? `<div class="muted">请先在「梦册」记录至少一场梦境。</div>` : `
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <select id="aiMusicDreamSelect" style="flex:1;font-size:13.5px;">
+                ${dreams.map(d => `<option value="${d.id}">${escapeHtml(d.date)} · ${escapeHtml(d.title)}</option>`).join('')}
+              </select>
+              <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="confirmGenAiMusic()">生成梦境旋律</button>
+            </div>
+          `}
+          ${au.aiScore ? `
+            <div class="notice-box ok" style="margin-top:8px;margin-bottom:0;">
+              <strong>已生成专属曲目：</strong>${escapeHtml(au.aiScore.trackTitle)}<br/>
+              ${escapeHtml(au.aiScore.moodDescription)}
+              <div style="margin-top:8px;">
+                <button class="btn btn-white btn-sm" onclick="playAiSavedScore()">${au.playing && au.trackKey === 'ai_dream' ? '正在上方播放器演奏中' : '载入播放器演奏'}</button>
+              </div>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- 1 分钟舒缓呼吸训练 -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">1 分钟舒缓呼吸</h2>
+              <div class="muted">4 秒吸气 · 6 秒呼气 · 全程自然流动，不要求憋气</div>
+            </div>
+            <span class="badge">${br.running ? '进行中' : '准备就绪'}</span>
+          </div>
+          <div class="breath-stage">
+            <div class="breath-ring ${br.phase}" id="breathRing">
+              <div id="breathPhaseText" style="font-weight:600;font-size:14.5px;">
+                ${br.running ? (br.phase === 'inhale' ? '缓慢吸气 · 4秒' : '轻柔呼气 · 6秒') : '准备放松'}
+              </div>
+              <div id="breathRemainText" class="muted" style="margin-top:4px;">
+                ${br.running ? `剩余 ${br.remaining} 秒` : '总时长 60 秒'}
+              </div>
+            </div>
+            ${br.running
+              ? `<button class="btn btn-danger btn-sm" onclick="stopBreathingClick()">随时停止</button>`
+              : `<button class="btn btn-primary" onclick="startBreathingClick()">开始 1 分钟呼吸训练</button>`}
+          </div>
+        </section>
+      `;
+    }
+
+    window.toggleAudioPlay = function() {
+      if (state.audio.playing) SoundEngine.stop(false);
+      else SoundEngine.start(state.audio.trackKey, null, true);
+    };
+    window.switchTrackStep = function(delta) {
+      const list = getAvailableTrackKeys();
+      const idx = Math.max(0, list.indexOf(state.audio.trackKey));
+      const nextKey = list[(idx + delta + list.length) % list.length];
+      SoundEngine.start(nextKey, nextKey === 'ai_dream' ? state.audio.aiScore : null, false);
+    };
+    window.onAudioSeek = function(val) {
+      const sec = Math.max(0, Number(val) || 0);
+      state.audio.elapsedSec = sec;
+      if (state.audio.timerMin > 0) {
+        const leftSec = Math.max(1, state.audio.durationSec - sec);
+        state.audio.timerEndAt = Date.now() + leftSec * 1000;
+      }
+      updatePlayerProgressDOM();
+    };
+    window.playBuiltinTrack = function(key) { SoundEngine.start(key, null, false); };
+    window.playAiSavedScore = function() { if (state.audio.aiScore) SoundEngine.start('ai_dream', state.audio.aiScore, false); };
+    window.onVolumeChange = function(val) {
+      const v = parseFloat(val);
+      SoundEngine.setVolume(v);
+      const pctEl = document.getElementById('audioVolumePct');
+      if (pctEl) pctEl.textContent = `${Math.round(v * 100)}%`;
+    };
+    window.setAudioTimer = function(min) {
+      state.audio.timerMin = min;
+      state.audio.durationSec = min > 0 ? min * 60 : 180;
+      state.audio.elapsedSec = 0;
+      if (state.audio.playing) SoundEngine.start(state.audio.trackKey, null, false);
+      else render();
+    };
+    window.startBreathingClick = () => startBreathing();
+    window.stopBreathingClick = () => stopBreathing(false);
+
+    window.confirmGenAiMusic = function() {
+      const sel = document.getElementById('aiMusicDreamSelect');
+      const d = state.data.dreams.find(x => x.id === sel?.value);
+      if (!d) return;
+      const provider = state.health?.services?.llm?.provider || '国产大模型代理';
+      openModal('AI 助眠音乐授权确认', `
+        <div class="notice-box">
+          <strong>即将发送的梦境：</strong>「${escapeHtml(d.title)}」的情绪与描述摘要。<br/>
+          <strong>服务来源：</strong>通过服务端安全代理调用 <strong>${escapeHtml(provider)}</strong> 生成专属助眠乐谱，并由本机柔和合成器实时演奏（可能消耗少量文本 Token 额度）。
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="executeGenAiMusic('${d.id}')">同意并编曲</button>
+        </div>
+      `);
+    };
+
+    window.executeGenAiMusic = async function(dreamId) {
+      closeModal();
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (!d) return;
+      showToast('正在为这场梦编织月夜旋律…');
+      try {
+        const res = await fetch(apiUrl('/api/chat'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'music_score', dream: { title: d.title, emotions: d.emotions, content: d.content } })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !data.ok || !data.score) {
+          openModal('AI 助眠编曲未完成', `
+            <div class="notice-box danger">${escapeHtml(data.error || '服务端尚未配置国产大模型，您仍可先使用上方的内置助眠声景。')}</div>
+            <button class="btn btn-primary btn-block" onclick="closeModal()">知道了</button>
+          `);
+          return;
+        }
+        state.audio.aiScore = data.score;
+        state.audio.aiDreamTitle = d.title;
+        SoundEngine.start('ai_dream', data.score);
+        showToast(`已开始演奏《${data.score.trackTitle}》`);
+      } catch (err) {
+        showToast(`连接服务端失败：${err.message}`);
+      }
+    };
+
+    window.openBedtimeEditor = function(editId = null, prefillDate = null) {
+      const n = editId ? state.data.bedtimeNotes.find(x => x.id === editId) : null;
+      openModal(n ? '编辑睡前心事' : '聊点睡前心事', `
+        <div class="field">
+          <label>日期</label>
+          <input type="date" id="btDate" value="${escapeHtml(n ? n.date : (prefillDate || todayStr()))}" />
+        </div>
+        <div class="field">
+          <label>此刻情绪</label>
+          <input type="text" id="btMood" placeholder="如：平静、有点累、期待明天" value="${escapeHtml(n ? n.mood : '平静')}" />
+        </div>
+        <div class="field">
+          <label>想记录的事情与想法</label>
+          <textarea id="btContent" rows="4" placeholder="随手写下今天发生的片段或睡前的念头…">${escapeHtml(n ? n.content : '')}</textarea>
+        </div>
+        <div class="notice-box" style="margin-bottom:14px;">
+          仅记录心情时内容只保存在你的手机里，并自动整理进梦境日历；如果想找人轻声说说话，点右侧即可进入 <strong>睡前心事 AI 陪伴聊天</strong>。
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="saveBedtimeNote('${editId || ''}', false)">仅记录此刻心情</button>
+          <button class="btn btn-deep" style="flex:1;" onclick="startBedtimeAiChatFromEditor('${editId || ''}')">☾ 找 AI 一起聊</button>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" onclick="closeModal()">取消</button>
+      `);
+    };
+
+    window.saveBedtimeNote = function(editId, silent = false) {
+      const date = document.getElementById('btDate').value || todayStr();
+      const mood = document.getElementById('btMood').value.trim() || '平静';
+      const content = document.getElementById('btContent').value.trim();
+      if (!content) { showToast('请先写下此刻的想法或心情'); return null; }
+      let savedId = editId;
+      if (editId) {
+        const idx = state.data.bedtimeNotes.findIndex(x => x.id === editId);
+        if (idx !== -1) state.data.bedtimeNotes[idx] = { ...state.data.bedtimeNotes[idx], date, mood, content };
+      } else {
+        savedId = `bt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+        state.data.bedtimeNotes.unshift({
+          id: savedId,
+          date, mood, content, aiReply: null, chatHistory: [], createdAt: new Date().toISOString()
+        });
+      }
+      saveData();
+      closeModal();
+      if (!silent) {
+        showToast('已记录心情并同步至日历');
+        render();
+      }
+      return savedId;
+    };
+
+    window.startBedtimeAiChatFromEditor = function(editId) {
+      const date = document.getElementById('btDate').value || todayStr();
+      const mood = document.getElementById('btMood').value.trim() || '平静';
+      const content = document.getElementById('btContent').value.trim();
+      let targetId = editId;
+      if (targetId) {
+        const idx = state.data.bedtimeNotes.findIndex(x => x.id === targetId);
+        if (idx !== -1) {
+          state.data.bedtimeNotes[idx].date = date;
+          state.data.bedtimeNotes[idx].mood = mood;
+          if (content) state.data.bedtimeNotes[idx].content = content;
+        }
+      } else {
+        targetId = `bt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+        state.data.bedtimeNotes.unshift({
+          id: targetId,
+          date,
+          mood,
+          content: content || '睡前随聊',
+          aiReply: null,
+          chatHistory: [],
+          createdAt: new Date().toISOString()
+        });
+      }
+      saveData();
+      closeModal();
+      openBedtimeAiChat(targetId, content);
+    };
+
+    window.openBedtimeAiChat = function(noteId, autoSendText = '') {
+      const n = state.data.bedtimeNotes.find(x => x.id === noteId);
+      if (!n) return;
+      n.chatHistory = Array.isArray(n.chatHistory) ? n.chatHistory : [];
+      state.tab = 'dreams';
+      state.homeSection = 'bedtime';
+      state.activeBedtimeChatId = noteId;
+      state.subView = 'bedtimeChat';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'dreams'));
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (autoSendText && n.chatHistory.length === 0) {
+        sendBedtimeChatMessage(autoSendText);
+      }
+    };
+
+    function renderBedtimeChatView() {
+      const n = state.data.bedtimeNotes.find(x => x.id === state.activeBedtimeChatId);
+      if (!n) { state.subView = null; return renderDreamsTab(); }
+      const history = Array.isArray(n.chatHistory) ? n.chatHistory : [];
+
+      return `
+        <div class="sub-nav">
+          <button class="back-btn" onclick="backFromBedtimeChat()">← 返回睡前小记</button>
+          <span class="badge badge-white">${escapeHtml(n.date)} · ${escapeHtml(n.mood || '平静')}</span>
+        </div>
+
+        <section class="card">
+          <div class="section-head" style="margin-bottom:6px;">
+            <div>
+              <h2 class="section-title">☾ 睡前小记 · AI 陪伴</h2>
+              <div class="muted">轻声聊聊此刻心事，对话自动存入睡前小记与梦境日历</div>
+            </div>
+          </div>
+
+          <div class="chat-box" id="bedtimeChatBox">
+            <div class="chat-msg assistant">
+              <div class="chat-bubble">夜深了，我在这里陪你。今天有什么还没放下的思绪，或者只是想随便说说话，都可以慢慢告诉我。</div>
+            </div>
+            ${history.map(m => `
+              <div class="chat-msg ${m.role === 'assistant' ? 'assistant' : 'user'}">
+                <div class="chat-bubble">${escapeHtml(m.content)}</div>
+              </div>
+            `).join('')}
+            ${state.bedtimeChatSending ? `
+              <div class="chat-msg assistant">
+                <div class="chat-bubble" style="color:var(--ink-muted);">正在轻声回应…</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="chat-composer">
+            <textarea id="bedtimeChatInput" rows="2" placeholder="说说此刻脑海里的想法…" style="min-height:46px;flex:1;" ${state.bedtimeChatSending ? 'disabled' : ''}></textarea>
+            <button class="btn btn-primary" style="min-height:46px;" onclick="sendBedtimeChatMessage()" ${state.bedtimeChatSending ? 'disabled' : ''}>发送</button>
+          </div>
+          <div class="muted" style="margin-top:8px;">仅作睡前情绪陪伴与自我整理，不构成医学或心理诊断。</div>
+        </section>
+      `;
+    }
+
+    window.backFromBedtimeChat = function() {
+      state.subView = null;
+      state.homeSection = 'bedtime';
+      render();
+    };
+
+    window.sendBedtimeChatMessage = async function(presetText = '') {
+      if (state.bedtimeChatSending) return;
+      const n = state.data.bedtimeNotes.find(x => x.id === state.activeBedtimeChatId);
+      if (!n) return;
+      const inputEl = document.getElementById('bedtimeChatInput');
+      const text = (presetText || inputEl?.value || '').trim();
+      if (!text) { showToast('先写一句话再发送吧'); return; }
+
+      n.chatHistory = Array.isArray(n.chatHistory) ? n.chatHistory : [];
+      n.chatHistory.push({ role: 'user', content: text, createdAt: new Date().toISOString() });
+      if (!n.content || n.content === '睡前随聊') n.content = text;
+      state.bedtimeChatSending = true;
+      saveData();
+      render();
+      scrollBedtimeChatBottom();
+
+      try {
+        const res = await fetch(apiUrl('/api/chat'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'bedtime_dialogue',
+            mood: n.mood || '平静',
+            history: n.chatHistory.map(m => ({ role: m.role, content: m.content }))
+          })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !data.ok) {
+          n.chatHistory.push({ role: 'assistant', content: `暂时没连上 AI 服务（${data.error || '请稍后再试'}），不过刚才的话已经帮你保存在本机了。`, createdAt: new Date().toISOString() });
+        } else {
+          n.chatHistory.push({ role: 'assistant', content: data.reply, createdAt: new Date().toISOString() });
+        }
+      } catch (err) {
+        n.chatHistory.push({ role: 'assistant', content: `网络有些波动（${err.message}），刚才的话已保存在本机。`, createdAt: new Date().toISOString() });
+      } finally {
+        state.bedtimeChatSending = false;
+        saveData();
+        render();
+        scrollBedtimeChatBottom();
+      }
+    };
+
+    function scrollBedtimeChatBottom() {
+      requestAnimationFrame(() => {
+        const box = document.getElementById('bedtimeChatBox');
+        if (box) box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    window.deleteBedtimeNote = function(id) {
+      openModal('删除睡前记录？', `
+        <div class="notice-box danger">删除后，梦境日历对应日期的这条睡前记录也会同步消失。</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="executeDeleteBedtime('${id}')">确认删除</button>
+        </div>
+      `);
+    };
+
+    window.executeDeleteBedtime = function(id) {
+      state.data.bedtimeNotes = state.data.bedtimeNotes.filter(x => x.id !== id);
+      saveData();
+      closeModal();
+      showToast('已删除睡前记录，日历已同步');
+      render();
+    };
+
+    window.confirmBedtimeAiReply = function(id) {
+      openModal('睡前 AI 陪伴授权确认', `
+        <div class="notice-box">
+          将把本条睡前文字通过服务端代理（<code>/api/chat</code>）发送给国产大模型，生成温和回应与要点梳理。内容仅用于自我整理，不构成心理治疗或医学建议。
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="executeBedtimeAiReply('${id}')">同意并回应</button>
+        </div>
+      `);
+    };
+
+    window.executeBedtimeAiReply = async function(id) {
+      closeModal();
+      const n = state.data.bedtimeNotes.find(x => x.id === id);
+      if (!n) return;
+      showToast('正在轻声整理回应…');
+      try {
+        const res = await fetch(apiUrl('/api/chat'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'bedtime_chat', content: n.content, mood: n.mood })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !data.ok) {
+          openModal('未能获取 AI 回应', `
+            <div class="notice-box danger">${escapeHtml(data.error || '服务端尚未配置国产大模型参数。')}</div>
+            <button class="btn btn-primary btn-block" onclick="closeModal()">知道了</button>
+          `);
+          return;
+        }
+        n.aiReply = data.result;
+        saveData();
+        showToast('AI 睡前回应已保存');
+        render();
+      } catch (err) {
+        showToast(`连接失败：${err.message}`);
+      }
+    };
+
+    // ==================== 5. 梦境日历与每日档案（月相星历手账） ====================
+    function getLunarPhaseGlyph(y, m, d) {
+      // 简明朔望月周期计算（基准新月 2000-01-06 18:14 UTC，周期 29.530588 天）
+      const days = (Date.UTC(y, m, d, 12) - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+      const age = ((days % 29.530588) + 29.530588) % 29.530588;
+      const idx = Math.floor((age / 29.530588) * 8) % 8;
+      return ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'][idx];
+    }
+
+    function renderCalendarTab() {
+      const y = state.calYear, m = state.calMonth;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const today = todayStr();
+      const nowObj = new Date();
+      const isCurrentMonth = (y === nowObj.getFullYear() && m === nowObj.getMonth());
+
+      let monthDreams = 0, monthBedtimes = 0, sleepSum = 0, sleepDays = 0;
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div class="cal-cell empty"></div>`;
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const agg = getDayAggregate(dStr);
+        const hasDream = agg.dreams.length > 0 || Boolean(agg.meta.dreamSupplement);
+        const hasBedtime = agg.bedtimes.length > 0 || Boolean(agg.meta.bedtimeSupplement);
+        const hasSleep = agg.meta.sleepHours !== undefined && agg.meta.sleepHours !== '' && agg.meta.sleepHours !== null;
+        if (agg.dreams.length > 0) monthDreams += agg.dreams.length;
+        else if (agg.meta.dreamSupplement) monthDreams += 1;
+        if (agg.bedtimes.length > 0) monthBedtimes += agg.bedtimes.length;
+        if (hasSleep) { sleepSum += Number(agg.meta.sleepHours); sleepDays += 1; }
+
+        const coverDream = agg.dreams.find(x => Boolean(getDreamCoverSrc(x)));
+        const coverSrc = coverDream ? getDreamCoverSrc(coverDream) : '';
+        const isToday = dStr === today;
+        const isSelected = dStr === state.selectedDate;
+        const phaseGlyph = getLunarPhaseGlyph(y, m, day);
+
+        const cls = [
+          'cal-cell',
+          hasDream ? 'has-dream' : '',
+          coverSrc ? 'has-cover' : '',
+          isToday ? 'today' : '',
+          isSelected ? 'selected' : ''
+        ].filter(Boolean).join(' ');
+
+        const bgStyle = coverSrc && !isSelected ? `style="background-image:url('${coverSrc.replace(/'/g, '%27')}');"` : '';
+        const dreamMark = hasDream ? (agg.dreams.length > 1 ? `☾×${agg.dreams.length}` : '☾') : '';
+        const bedMark = hasBedtime ? '☁' : '';
+        const sleepMark = hasSleep ? `<span class="cal-sleep-tag">${agg.meta.sleepHours}h</span>` : '';
+        const bottomHtml = (dreamMark || bedMark || sleepMark)
+          ? `<span class="cal-marks">${dreamMark}${bedMark}${sleepMark}</span>`
+          : `<span class="cal-phase" aria-hidden="true">${phaseGlyph}</span>`;
+
+        cells += `
+          <button type="button" class="${cls}" ${bgStyle} onclick="selectCalendarDate('${dStr}')">
+            <span class="cal-day-row">
+              <span class="cal-day-num">${day}</span>
+              ${isToday ? '<span class="cal-today-dot">今</span>' : ''}
+            </span>
+            ${bottomHtml}
+          </button>
+        `;
+      }
+
+      const avgSleepText = sleepDays ? `${(sleepSum / sleepDays).toFixed(1)}h` : '待记录';
+
+      let archiveSection = '';
+      // 需求严格约束：未选择日期时，只显示日历，不展示下方档案编辑区
+      if (state.selectedDate) {
+        const dStr = state.selectedDate;
+        const agg = getDayAggregate(dStr);
+        const meta = agg.meta;
+        archiveSection = `
+          <section class="card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">${escapeHtml(dStr)} 每日档案</h2>
+                <div class="muted">由梦册与睡前小记实时聚合，修改自动保存在本机</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="clearSelectedDate()">收起</button>
+            </div>
+
+            <!-- 当日梦册记录（支持多条完整展示） -->
+            <div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:13.5px;">☾ 当日梦册记录（${agg.dreams.length} 条）</strong>
+                <button class="btn btn-soft btn-sm" onclick="openDreamEditor(null,'${dStr}')">+ 新增梦境</button>
+              </div>
+              ${agg.dreams.length === 0 ? `<div class="muted">该日暂无梦册记录。</div>` : agg.dreams.map(d => `
+                <div style="background:rgba(255,255,255,0.75);border-radius:12px;padding:10px;margin-bottom:6px;cursor:pointer;border:1px solid #fff;" onclick="jumpToDreamFromCal('${d.id}')">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong>${escapeHtml(d.title)}</strong>
+                    <span class="badge">查看详情 →</span>
+                  </div>
+                  <div class="muted" style="margin-top:3px;">${escapeHtml(d.content.slice(0, 65))}${d.content.length > 65 ? '…' : ''}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 当日睡前小记（支持多条完整展示） -->
+            <div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:13.5px;">☁ 当日睡前小记（${agg.bedtimes.length} 条）</strong>
+                <button class="btn btn-soft btn-sm" onclick="openBedtimeEditor(null,'${dStr}')">+ 写睡前小记</button>
+              </div>
+              ${agg.bedtimes.length === 0 ? `<div class="muted">该日暂无睡前小记。</div>` : agg.bedtimes.map(b => `
+                <div style="background:rgba(255,255,255,0.75);border-radius:12px;padding:10px;margin-bottom:6px;border:1px solid #fff;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <span class="badge">${escapeHtml(b.mood || '平静')}</span>
+                    <button class="btn btn-ghost btn-sm" onclick="openBedtimeEditor('${b.id}')">编辑</button>
+                  </div>
+                  <div style="font-size:13.5px;color:var(--ink-sub);">${escapeHtml(b.content)}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="divider"></div>
+            <!-- 可编辑当日档案字段 -->
+            <div class="field">
+              <label>◷ 睡眠时长（小时，有效范围 0 ~ 24）</label>
+              <input type="number" id="calSleepHours" min="0" max="24" step="0.5" placeholder="例如 7.5" value="${meta.sleepHours !== undefined ? escapeHtml(meta.sleepHours) : ''}" />
+            </div>
+            <div class="field">
+              <label>睡前补充想法</label>
+              <textarea id="calBedtimeSupp" rows="2" placeholder="可补记当晚入睡前的零星念头…">${escapeHtml(meta.bedtimeSupplement || '')}</textarea>
+            </div>
+            <div class="field">
+              <label>补记梦境片段</label>
+              <textarea id="calDreamSupp" rows="2" placeholder="只记得一个零碎画面时可记在这里…">${escapeHtml(meta.dreamSupplement || '')}</textarea>
+            </div>
+            <div class="field">
+              <label>醒来后的感受或当天备注</label>
+              <textarea id="calWakeNote" rows="2" placeholder="醒后的精神状态、天气或随手备注…">${escapeHtml(meta.wakeNote || '')}</textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" style="flex:2;" onclick="saveDailyArchive('${dStr}')">保存当日档案</button>
+              ${(meta.sleepHours !== undefined || meta.bedtimeSupplement || meta.dreamSupplement || meta.wakeNote) ? `<button class="btn btn-ghost btn-sm" style="flex:1;" onclick="clearDailyMeta('${dStr}')">清空备注</button>` : ''}
+            </div>
+          </section>
+        `;
+      }
+
+      return `
+        <section class="card card-hero">
+          <div class="section-head" style="margin-bottom:4px;">
+            <div>
+              <h2 class="section-title">月相梦境日历</h2>
+              <div class="muted">每一夜的月相与梦境画作，都在这里安静留痕</div>
+            </div>
+            <button class="btn btn-white btn-sm" onclick="generateCalendarCard()">生成月历卡片</button>
+          </div>
+        </section>
+
+        <section class="card cal-card">
+          <div class="cal-head">
+            <button class="btn btn-soft btn-sm" onclick="shiftMonth(-1)">← 上月</button>
+            <div class="cal-month-title">
+              <span>${y} 年 ${m + 1} 月</span>
+              ${!isCurrentMonth ? `<button class="btn btn-ghost btn-sm" style="padding:2px 8px;min-height:24px;font-size:11px;" onclick="jumpCalToday()">回今天</button>` : ''}
+            </div>
+            <button class="btn btn-soft btn-sm" onclick="shiftMonth(1)">下月 →</button>
+          </div>
+
+          <div class="cal-summary-bar">
+            <span>✦ 拾梦 <strong>${monthDreams}</strong> 场</span>
+            <span>☁ 小记 <strong>${monthBedtimes}</strong> 篇</span>
+            <span>◷ 均眠 <strong>${avgSleepText}</strong></span>
+          </div>
+
+          <div class="cal-weekdays">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div class="cal-grid">${cells}</div>
+
+          <div class="cal-legend">
+            <span>☾ 梦境（有画显封面）</span>
+            <span>☁ 睡前小记</span>
+            <span>🌕 当日月相</span>
+          </div>
+          ${!state.selectedDate ? `<div class="muted" style="text-align:center;margin-top:8px;">轻触任意日期，翻开或补写那一夜的专属档案</div>` : ''}
+        </section>
+
+        ${archiveSection}
+      `;
+    }
+
+    window.jumpCalToday = function() {
+      const now = new Date();
+      state.calYear = now.getFullYear();
+      state.calMonth = now.getMonth();
+      state.selectedDate = null;
+      render();
+    };
+
+    window.shiftMonth = function(delta) {
+      let m = state.calMonth + delta;
+      let y = state.calYear;
+      if (m < 0) { m = 11; y -= 1; }
+      if (m > 11) { m = 0; y += 1; }
+      state.calYear = y;
+      state.calMonth = m;
+      state.selectedDate = null;
+      render();
+    };
+
+    window.selectCalendarDate = function(dStr) {
+      state.selectedDate = dStr;
+      render();
+    };
+
+    window.clearSelectedDate = function() {
+      state.selectedDate = null;
+      render();
+    };
+
+    window.jumpToDreamFromCal = function(id) {
+      state.tab = 'dreams';
+      state.activeDreamId = id;
+      state.subView = 'dreamDetail';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'dreams'));
+      render();
+    };
+
+    window.saveDailyArchive = function(dStr) {
+      const rawHours = document.getElementById('calSleepHours').value.trim();
+      let sleepHours = '';
+      if (rawHours !== '') {
+        const num = Number(rawHours);
+        if (Number.isNaN(num) || num < 0 || num > 24) {
+          showToast('睡眠时长需在 0 至 24 小时之间');
+          return;
+        }
+        sleepHours = Math.round(num * 10) / 10;
+      }
+      const bedtimeSupplement = document.getElementById('calBedtimeSupp').value.trim();
+      const dreamSupplement = document.getElementById('calDreamSupp').value.trim();
+      const wakeNote = document.getElementById('calWakeNote').value.trim();
+
+      if (sleepHours === '' && !bedtimeSupplement && !dreamSupplement && !wakeNote) {
+        delete state.data.dailyMeta[dStr];
+      } else {
+        state.data.dailyMeta[dStr] = { sleepHours, bedtimeSupplement, dreamSupplement, wakeNote };
+      }
+      saveData();
+      showToast(`${dStr} 档案已保存`);
+      render();
+    };
+
+    window.clearDailyMeta = function(dStr) {
+      delete state.data.dailyMeta[dStr];
+      saveData();
+      showToast(`已清空 ${dStr} 睡眠与补充备注`);
+      render();
+    };
+
+    // ==================== 6. 梦友圈：轻量分享与社群 ====================
+    window.loadCirclePosts = async function loadCirclePosts() {
+      state.circleLoaded = true;
+      try {
+        const res = await fetch(apiUrl('/api/community'), { cache: 'no-store' });
+        const data = await res.json();
+        if (data && Array.isArray(data.posts)) {
+          state.circleCloud = Boolean(data.cloudConnected);
+          state.circlePosts = state.circleCloud ? data.posts : [...state.data.localCirclePosts, ...data.posts];
+        }
+      } catch {
+        state.circleCloud = false;
+        state.circlePosts = [...state.data.localCirclePosts];
+      }
+      if (state.tab === 'circle') render();
+    };
+
+    function renderCircleTab() {
+      const posts = state.circlePosts;
+      return `
+        <section class="card card-hero circle-hero">
+          <button class="btn btn-ghost circle-refresh-btn" onclick="loadCirclePosts()">刷新</button>
+          <h2 class="section-title" style="font-size:21px;margin-bottom:5px;">梦友圈</h2>
+          <div class="muted" style="margin-bottom:16px;">与同频的梦旅人交换月光与梦境碎片</div>
+          <div>
+            <button class="btn-record-dream" style="min-height:46px;padding:11px 28px;font-size:15.5px;" onclick="openPublishToCircle()">
+              <span>✦</span>
+              <span>发布梦境帖</span>
+            </button>
+          </div>
+        </section>
+
+        ${!state.circleCloud ? `
+          <div class="notice-box warn">
+            当前为本机体验模式，发帖与评论仅保存在本机。在腾讯云 EdgeOne Pages 控制台绑定 KV 命名空间（变量名 <code>DREAM_KV</code>）后即可与中国大陆好友实时互通。
+          </div>
+        ` : ''}
+
+        ${posts.length === 0 ? `
+          <section class="card">
+            <div class="empty-state">
+              <div class="empty-icon">☁️</div>
+              <div>还没有梦友发布动态，分享一场愿意公开的梦吧</div>
+            </div>
+          </section>
+        ` : posts.map(p => {
+          const liked = state.likedIds.includes(p.id);
+          const isAvatarImg = typeof p.authorAvatar === 'string' && p.authorAvatar.startsWith('data:image/');
+          return `
+            <article class="post-card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <div class="avatar-circle">
+                  ${isAvatarImg ? `<img src="${p.authorAvatar}" alt="头像" />` : escapeHtml(p.authorAvatar || '🌙')}
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:600;font-size:14.5px;">${escapeHtml(p.authorName)}</div>
+                  <div class="muted">${escapeHtml(p.authorMotto || '在蓝白月光里记录梦')}</div>
+                </div>
+              </div>
+              <h3 style="font-family:var(--font-serif);font-size:16px;margin:0 0 6px;">${escapeHtml(p.title)}</h3>
+              <div style="font-size:14px;color:var(--ink-sub);white-space:pre-wrap;margin-bottom:8px;">${escapeHtml(p.content)}</div>
+              ${p.cover ? `<img src="${p.cover}" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:8px;" />` : ''}
+              <div class="chip-group" style="margin-bottom:10px;">
+                ${(p.emotions || []).map(e => `<span class="badge">${escapeHtml(e)}</span>`).join('')}
+              </div>
+              <div class="btn-row" style="align-items:center;">
+                <button class="btn ${liked ? 'btn-primary' : 'btn-soft'} btn-sm" onclick="toggleLikePost('${p.id}')">${liked ? '♥ 已赞' : '♡ 点赞'} (${p.likes || 0})</button>
+                <button class="btn btn-ghost btn-sm" onclick="openCommentModal('${p.id}')">评论 (${(p.comments || []).length})</button>
+              </div>
+              ${(p.comments || []).length ? `
+                <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(44,92,197,0.1);font-size:12.5px;color:var(--ink-sub);">
+                  ${p.comments.map(c => `<div style="margin-bottom:4px;"><strong>${escapeHtml(c.author)}：</strong>${escapeHtml(c.text)}</div>`).join('')}
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('')}
+      `;
+    }
+
+    window.openPublishToCircle = function(dreamId = null) {
+      const d = dreamId ? state.data.dreams.find(x => x.id === dreamId) : null;
+      window._selectedCircleDreamId = d ? d.id : '';
+      openModal('发布到梦友圈', `
+        <div class="notice-box warn">梦册内容默认完全私密。只有当您点击下方「确认公开分享」后，本条文本才会被发布到梦友圈。</div>
+        ${!d && state.data.dreams.length ? `
+          <div class="field">
+            <label>从本机梦册一键导入（可选）</label>
+            <select onchange="fillCircleFromDream(this.value)">
+              <option value="">-- 手动填写 --</option>
+              ${state.data.dreams.map(x => `<option value="${x.id}">${escapeHtml(x.date)} · ${escapeHtml(x.title)}</option>`).join('')}
+            </select>
+          </div>
+        ` : ''}
+        <div class="field">
+          <label>梦境标题 *</label>
+          <input type="text" id="cpTitle" value="${escapeHtml(d ? d.title : '')}" placeholder="给梦友看的一个标题" />
+        </div>
+        <div class="field">
+          <label>梦境片段 *</label>
+          <textarea id="cpContent" rows="4" placeholder="分享这段梦里最动人的画面…">${escapeHtml(d ? d.content : '')}</textarea>
+        </div>
+        <div class="field">
+          <label>情绪标签（空格分隔）</label>
+          <input type="text" id="cpEmotions" value="${escapeHtml(d ? (d.emotions || []).join(' ') : '')}" placeholder="如：宁静 奇妙" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" style="flex:2;" onclick="submitCirclePost()">确认公开分享</button>
+        </div>
+      `);
+    };
+
+    window.fillCircleFromDream = function(id) {
+      window._selectedCircleDreamId = id || '';
+      const d = state.data.dreams.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('cpTitle').value = d.title || '';
+      document.getElementById('cpContent').value = d.content || '';
+      document.getElementById('cpEmotions').value = (d.emotions || []).join(' ');
+    };
+
+    window.submitCirclePost = async function() {
+      const title = document.getElementById('cpTitle').value.trim();
+      const content = document.getElementById('cpContent').value.trim();
+      const emotions = document.getElementById('cpEmotions').value.trim().split(/[\s,，、]+/).filter(Boolean).slice(0, 4);
+      if (!title || !content) { showToast('标题和内容不能为空'); return; }
+
+      const coverDreamId = window._selectedCircleDreamId || '';
+      const coverDream = coverDreamId ? state.data.dreams.find(x => x.id === coverDreamId) : null;
+      const payload = {
+        action: 'create',
+        authorName: state.data.profile.nickname,
+        authorAvatar: state.data.profile.avatar,
+        authorMotto: state.data.profile.motto,
+        title, content, emotions,
+        cover: (coverDream?.cover && coverDream.cover.length < 160000) ? coverDream.cover : ''
+      };
+
+      closeModal();
+      if (state.circleCloud) {
+        try {
+          const res = await fetch(apiUrl('/api/community'), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.ok && Array.isArray(data.posts)) {
+            state.circlePosts = data.posts;
+            showToast('已发布到云端梦友圈');
+            goTab('circle');
+            return;
+          }
+        } catch {}
+      }
+
+      const localPost = {
+        id: `local_${Date.now()}`,
+        ...payload,
+        likes: 0,
+        comments: [],
+        createdAt: new Date().toISOString()
+      };
+      state.data.localCirclePosts.unshift(localPost);
+      saveData();
+      state.circlePosts.unshift(localPost);
+      showToast('已发布（当前为本机体验模式）');
+      goTab('circle');
+    };
+
+    window.toggleLikePost = async function(postId) {
+      const already = state.likedIds.includes(postId);
+      if (already) state.likedIds = state.likedIds.filter(x => x !== postId);
+      else state.likedIds.push(postId);
+      localStorage.setItem(LIKED_KEY, JSON.stringify(state.likedIds));
+
+      const target = state.circlePosts.find(p => p.id === postId);
+      if (target) target.likes = Math.max(0, (target.likes || 0) + (already ? -1 : 1));
+      render();
+
+      if (state.circleCloud && !postId.startsWith('local_')) {
+        try {
+          await fetch(apiUrl('/api/community'), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'like', postId, unlike: already })
+          });
+        } catch {}
+      } else {
+        saveData();
+      }
+    };
+
+    window.openCommentModal = function(postId) {
+      openModal('写一条温暖评论', `
+        <div class="field">
+          <textarea id="commentInput" rows="3" maxlength="200" placeholder="写下你的共鸣或想法…"></textarea>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="submitComment('${postId}')">发送评论</button>
+      `);
+    };
+
+    window.submitComment = async function(postId) {
+      const text = document.getElementById('commentInput').value.trim();
+      if (!text) { showToast('评论不能为空'); return; }
+      const author = state.data.profile.nickname;
+      closeModal();
+
+      if (state.circleCloud && !postId.startsWith('local_')) {
+        try {
+          const res = await fetch(apiUrl('/api/community'), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'comment', postId, author, text })
+          });
+          const data = await res.json();
+          if (data.ok && Array.isArray(data.posts)) {
+            state.circlePosts = data.posts;
+            showToast('评论已发布');
+            render();
+            return;
+          }
+        } catch {}
+      }
+      const p = state.circlePosts.find(x => x.id === postId);
+      if (p) {
+        p.comments = p.comments || [];
+        p.comments.push({ id: `c_${Date.now()}`, author, text, createdAt: new Date().toISOString() });
+        saveData();
+        showToast('评论已添加');
+        render();
+      }
+    };
+
+    // ==================== 7. 我的：个性化梦境主页与数据备份 ====================
+    function renderProfileTab() {
+      const p = state.data.profile;
+      const isImg = typeof p.avatar === 'string' && p.avatar.startsWith('data:image/');
+      const coverCount = state.data.dreams.filter(d => Boolean(getDreamCoverSrc(d))).length;
+
+      // 聚合用户最近常出现的醒来情绪
+      const emoCounts = {};
+      state.data.dreams.forEach(d => (d.emotions || []).forEach(e => { emoCounts[e] = (emoCounts[e] || 0) + 1; }));
+      const topEmotions = Object.entries(emoCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+      // 计算已记录的睡眠均长
+      const sleepVals = Object.values(state.data.dailyMeta || {})
+        .map(m => Number(m?.sleepHours))
+        .filter(n => !Number.isNaN(n) && n > 0);
+      const avgSleepStr = sleepVals.length ? `${(sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length).toFixed(1)} 小时` : '待记录';
+
+      return `
+        <section class="card profile-sanctuary">
+          <button class="btn profile-edit-btn" onclick="openProfileEditor()">编辑资料</button>
+          <div class="profile-avatar-halo">
+            <div class="avatar-circle" style="width:76px;height:76px;font-size:36px;border:2.5px solid rgba(255,255,255,0.88);box-shadow:0 8px 24px rgba(10,28,74,0.28);">
+              ${isImg ? `<img src="${p.avatar}" alt="头像" />` : escapeHtml(p.avatar)}
+            </div>
+          </div>
+          <div class="profile-title-tag">✦ ${escapeHtml(p.dreamerTitle || '弦月拾梦人')}</div>
+          <h2 class="section-title" style="font-size:22px;color:#ffffff;margin-bottom:10px;letter-spacing:0.06em;">${escapeHtml(p.nickname)}</h2>
+          <div class="profile-motto-quote">
+            「 ${escapeHtml(p.motto || '把醒来前的一缕蓝雾留作纪念')} 」
+          </div>
+
+          <div class="profile-stats-3">
+            <div class="profile-stat-box">
+              <div class="profile-stat-num">${state.data.dreams.length}</div>
+              <div class="muted" style="color:rgba(235,245,255,0.84);">收藏梦境</div>
+            </div>
+            <div class="profile-stat-box">
+              <div class="profile-stat-num">${state.data.bedtimeNotes.length}</div>
+              <div class="muted" style="color:rgba(235,245,255,0.84);">睡前小记</div>
+            </div>
+            <div class="profile-stat-box">
+              <div class="profile-stat-num">${coverCount}</div>
+              <div class="muted" style="color:rgba(235,245,255,0.84);">梦境画作</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 个人梦境印记 -->
+        <section class="card">
+          <div class="section-head" style="margin-bottom:10px;">
+            <h2 class="section-title">我的梦境印记</h2>
+            <span class="muted">平均睡眠：${avgSleepStr}</span>
+          </div>
+          ${topEmotions.length ? `
+            <div class="muted" style="margin-bottom:8px;">近期最常出现的梦境情绪</div>
+            <div class="chip-group" style="margin-bottom:12px;">
+              ${topEmotions.map(([emo, cnt]) => `<span class="badge">${escapeHtml(emo)} · ${cnt}</span>`).join('')}
+            </div>
+          ` : `
+            <div class="muted" style="margin-bottom:12px;">多记录几场梦后，这里会渐渐浮现你专属的情绪底色。</div>
+          `}
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(227,238,255,0.55);">
+            <div>
+              <div style="font-weight:600;font-size:13.5px;color:var(--ink);">梦册隐私模糊</div>
+              <div class="muted" style="font-size:12px;">开启后首页列表会柔和虚化正文，防止旁人瞥见</div>
+            </div>
+            <button class="btn ${p.privacyBlur ? 'btn-primary' : 'btn-white'} btn-sm" onclick="togglePrivacyBlur()">${p.privacyBlur ? '已开启' : '已关闭'}</button>
+          </div>
+        </section>
+
+        <!-- 大众友好版：隐私与数据备份 -->
+        <section class="card">
+          <h2 class="section-title" style="margin-bottom:8px;">隐私与数据备份</h2>
+          <div class="notice-box">
+            你的梦境、睡前心事和梦境日历都安安静静地保存在当前手机里，只有你在「梦友圈」主动分享的内容才会被大家看到。换手机或清理浏览器记录前，建议先点下方保存一份备份，随时可以一键恢复。
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn btn-primary btn-sm" style="flex:1;" onclick="exportLocalBackup()">保存我的备份</button>
+            <label class="btn btn-soft btn-sm" style="flex:1;margin:0;cursor:pointer;">
+              恢复历史备份
+              <input type="file" accept="application/json,.json" onchange="importLocalBackup(this)" style="display:none;" />
+            </label>
+          </div>
+          <button class="btn btn-danger btn-sm btn-block" onclick="confirmClearAllData()">清空全部记录</button>
+        </section>
+      `;
+    }
+
+    window.saveApiBase = function() {
+      const val = document.getElementById('customApiBase').value.trim().replace(/\/+$/, '');
+      state.apiBase = val;
+      localStorage.setItem(CONFIG_KEY, val);
+      showToast('已更新后端代理地址');
+      checkHealth(false);
+    };
+
+    window.openProfileEditor = function() {
+      const p = state.data.profile;
+      window._tempAvatar = p.avatar;
+      openModal('编辑个人主页与偏好', `
+        <div class="field">
+          <label>选择头像符号或上传图片</label>
+          <div class="chip-group" style="margin-bottom:8px;">
+            ${AVATAR_PRESETS.map(ic => `<button type="button" class="chip ${p.avatar === ic ? 'active' : ''}" onclick="pickAvatarPreset('${ic}', this)">${ic}</button>`).join('')}
+          </div>
+          <input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadAvatarFile(this)" style="font-size:13px;" />
+        </div>
+        <div class="field">
+          <label>昵称</label>
+          <input type="text" id="pfNick" maxlength="20" value="${escapeHtml(p.nickname)}" />
+        </div>
+        <div class="field">
+          <label>梦境旅人称号（个性化头衔）</label>
+          <div class="chip-group" style="margin-bottom:8px;">
+            ${DREAMER_TITLES.map(t => `<button type="button" class="chip ${(p.dreamerTitle || '弦月拾梦人') === t ? 'active' : ''}" onclick="pickDreamerTitle('${t}', this)">${t}</button>`).join('')}
+          </div>
+          <input type="text" id="pfDreamerTitle" maxlength="16" value="${escapeHtml(p.dreamerTitle || '弦月拾梦人')}" placeholder="也可自定义你的专属称号" />
+        </div>
+        <div class="field">
+          <label>梦话签名</label>
+          <input type="text" id="pfMotto" maxlength="40" value="${escapeHtml(p.motto)}" placeholder="写一句属于你的夜空签名" />
+        </div>
+        <div class="field">
+          <label>默认画室风格</label>
+          <select id="pfStyle">
+            ${ART_STYLES.map(s => `<option value="${s.id}" ${p.defaultStyle === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>默认助眠定时（分钟）</label>
+          <select id="pfTimer">
+            ${[0, 5, 15, 30, 60].map(m => `<option value="${m}" ${p.defaultTimer === m ? 'selected' : ''}>${m === 0 ? '不定时' : m + ' 分钟'}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>目标入睡时间（个人作息提醒参考）</label>
+          <input type="text" id="pfBedtime" maxlength="10" placeholder="如 23:00" value="${escapeHtml(p.targetBedtime || '23:00')}" />
+        </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="pfPrivacyBlur" style="width:auto;" ${p.privacyBlur ? 'checked' : ''} />
+            <span>开启梦册列表隐私遮罩（防旁人瞥见梦境正文）</span>
+          </label>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveProfileEditor()">保存主页设置</button>
+      `);
+    };
+
+    window.pickAvatarPreset = function(ic, btn) {
+      window._tempAvatar = ic;
+      btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.pickDreamerTitle = function(title, btn) {
+      const inp = document.getElementById('pfDreamerTitle');
+      if (inp) inp.value = title;
+      btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.uploadAvatarFile = function(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 160; c.height = 160;
+          const ctx = c.getContext('2d');
+          const min = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, 160, 160);
+          window._tempAvatar = c.toDataURL('image/jpeg', 0.82);
+          showToast('头像图片已就绪');
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    };
+
+    window.saveProfileEditor = function() {
+      state.data.profile.avatar = window._tempAvatar || '🌙';
+      state.data.profile.nickname = document.getElementById('pfNick').value.trim() || '拾月旅人';
+      state.data.profile.dreamerTitle = (document.getElementById('pfDreamerTitle')?.value || '').trim() || '弦月拾梦人';
+      state.data.profile.motto = document.getElementById('pfMotto').value.trim();
+      state.data.profile.defaultStyle = document.getElementById('pfStyle').value;
+      state.data.profile.defaultTimer = Number(document.getElementById('pfTimer').value);
+      state.data.profile.targetBedtime = (document.getElementById('pfBedtime')?.value || '').trim() || '23:00';
+      state.data.profile.privacyBlur = Boolean(document.getElementById('pfPrivacyBlur')?.checked);
+      state.audio.timerMin = state.data.profile.defaultTimer;
+      saveData();
+      closeModal();
+      showToast('个人主页已更新');
+      render();
+    };
+
+    window.exportLocalBackup = function() {
+      const exportObj = {
+        app: '美梦成真 Dream',
+        version: 'cn-1.0',
+        exportedAt: new Date().toISOString(),
+        note: '纯本机个人数据备份，不含任何云端密钥',
+        data: state.data
+      };
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `美梦成真备份_${todayStr()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast('已导出本机 JSON 备份文件');
+    };
+
+    window.importLocalBackup = function(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          const payload = parsed.data || parsed;
+          if (!Array.isArray(payload.dreams)) throw new Error('文件结构不匹配');
+          state.data = {
+            ...defaultData(),
+            ...payload,
+            profile: { ...defaultData().profile, ...(payload.profile || {}) }
+          };
+          saveData();
+          showToast(`导入成功，共恢复 ${state.data.dreams.length} 条梦境`);
+          render();
+        } catch (e) {
+          showToast('备份文件格式有误，无法导入');
+        }
+        input.value = '';
+      };
+      r.readAsText(file);
+    };
+
+    window.confirmClearAllData = function() {
+      openModal('清空本机全部数据？', `
+        <div class="notice-box danger">此操作将清空本机所有梦册、睡前记录和日历档案，且不可恢复。建议先点击「导出本机备份」。</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="executeClearAllData()">确认清空</button>
+        </div>
+      `);
+    };
+
+    window.executeClearAllData = function() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.data = defaultData();
+      state.selectedDate = null;
+      closeModal();
+      showToast('已重置本机数据');
+      render();
+    };
+
+    // ==================== 8. Canvas 蓝白梦核分享卡片 & 月历卡片 ====================
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const noStartPunct = new Set(['，', '。', '、', '？', '！', '；', '：', '）', '】', '》', '”', '’', ',', '.', '?', '!', ';', ':']);
+      const chars = Array.from(text || '');
+      let line = '', lines = 0;
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        if (ch === '\n') {
+          ctx.fillText(line, x, y + lines * lineHeight);
+          lines++;
+          if (lines >= maxLines) return y + lines * lineHeight;
+          line = '';
+          continue;
+        }
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          if (noStartPunct.has(ch) && line.length > 1) {
+            ctx.fillText(line + ch, x, y + lines * lineHeight);
+            lines++;
+            if (lines >= maxLines) return y + lines * lineHeight;
+            line = '';
+          } else {
+            ctx.fillText(line, x, y + lines * lineHeight);
+            lines++;
+            if (lines >= maxLines) return y + lines * lineHeight;
+            line = ch;
+          }
+        } else {
+          line = test;
+        }
+      }
+      if (line && lines < maxLines) {
+        ctx.fillText(line, x, y + lines * lineHeight);
+        lines++;
+      }
+      return y + lines * lineHeight;
+    }
+
+    function drawDreamcoreCardBg(ctx, w, h) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0f234d');
+      grad.addColorStop(0.38, '#2b559e');
+      grad.addColorStop(0.75, '#a8cbf4');
+      grad.addColorStop(1, '#f2f7ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 发光月亮
+      const moonG = ctx.createRadialGradient(w - 135, 130, 12, w - 135, 130, 150);
+      moonG.addColorStop(0, 'rgba(255,255,255,0.96)');
+      moonG.addColorStop(0.35, 'rgba(218,236,255,0.45)');
+      moonG.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = moonG;
+      ctx.beginPath();
+      ctx.arc(w - 135, 130, 150, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(w - 135, 130, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1b3b7c';
+      ctx.beginPath();
+      ctx.arc(w - 117, 118, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 星点
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      [[90, 90, 2.5], [190, 140, 2], [320, 82, 3], [510, 180, 2.2], [140, 220, 1.8]].forEach(([sx, sy, sr]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    window.openPickDreamForCard = function() {
+      if (!state.data.dreams.length) { showToast('梦册暂无梦境可制作卡片'); return; }
+      openModal('选择要制作分享卡片的梦境', `
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${state.data.dreams.map(d => `
+            <button class="btn btn-white" style="justify-content:space-between;border-radius:14px;" onclick="closeModal();openDreamShareCard('${d.id}')">
+              <span>${escapeHtml(d.title)}</span>
+              <span class="muted">${escapeHtml(d.date)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `);
+    };
+
+    function loadImageForCanvas(src) {
+      return new Promise((resolve) => {
+        if (!src) { resolve(null); return; }
+        const safeSrc = toCanvasSafeImageUrl(src);
+        const img = new Image();
+        if (!safeSrc.startsWith('data:')) img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = safeSrc;
+      });
+    }
+
+    window.openDreamShareCard = async function(dreamId) {
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      if (!d) return;
+
+      const coverSrc = getDreamCoverSrc(d);
+      if (coverSrc && !coverSrc.startsWith('data:')) {
+        showToast('正在将梦境画作融入分享卡片…');
+      }
+      const coverImg = await loadImageForCanvas(coverSrc);
+      if (coverImg && d.cover && !d.coverBackup) {
+        cacheCoverBackup(d.id, d.cover);
+      }
+
+      const w = 750, h = coverImg ? 1240 : 1120;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      drawDreamcoreCardBg(ctx, w, h);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 32px "Songti SC", Georgia, serif';
+      ctx.fillText('美梦成真 Dream', 58, 108);
+      ctx.fillStyle = 'rgba(235,244,255,0.88)';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(`梦境明信片 · ${d.date}`, 58, 150);
+
+      // 白色毛玻璃卡片主体
+      const cardTop = 212;
+      const cardH = h - cardTop - 110;
+      ctx.fillStyle = 'rgba(255,255,255,0.90)';
+      roundRect(ctx, 48, cardTop, w - 96, cardH, 32);
+      ctx.fill();
+
+      let contentY = cardTop + 82;
+
+      // 若有可用封面图，融入蓝白画框
+      if (coverImg) {
+        const boxX = 74, boxY = cardTop + 26, boxW = w - 148, boxH = 340;
+        ctx.save();
+        roundRect(ctx, boxX, boxY, boxW, boxH, 22);
+        ctx.clip();
+        const scale = Math.max(boxW / coverImg.width, boxH / coverImg.height);
+        const dw = coverImg.width * scale, dh = coverImg.height * scale;
+        ctx.drawImage(coverImg, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+        ctx.restore();
+        contentY = boxY + boxH + 62;
+      }
+
+      ctx.fillStyle = '#122449';
+      ctx.font = '700 38px "Songti SC", serif';
+      const titleEndY = wrapText(ctx, d.title || '无题之梦', 86, contentY, w - 172, 50, 2);
+
+      // 情绪标签
+      ctx.fillStyle = '#2c5cc5';
+      ctx.font = '24px sans-serif';
+      const emoStr = (d.emotions || []).map(e => `#${e}`).join('   ') || '#月夜梦境';
+      const emoY = titleEndY + 26;
+      ctx.fillText(emoStr, 86, emoY);
+
+      ctx.strokeStyle = 'rgba(44,92,197,0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(86, emoY + 26); ctx.lineTo(w - 86, emoY + 26); ctx.stroke();
+
+      ctx.fillStyle = '#2a416c';
+      ctx.font = '28px sans-serif';
+      wrapText(ctx, d.content || '', 86, emoY + 78, w - 172, 46, coverImg ? 6 : 8);
+
+      ctx.fillStyle = '#6780a8';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(`—— ${state.data.profile.nickname} · ${state.data.profile.motto || '月光记梦'}`, 86, cardTop + cardH - 42);
+
+      ctx.fillStyle = '#3b588c';
+      ctx.font = '22px sans-serif';
+      ctx.fillText('愿今夜蓝雾温柔，美梦成真', 58, h - 46);
+
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        showGeneratedCardModal('梦境分享卡片', dataUrl, `美梦成真_${d.date}.png`);
+      } catch {
+        // 极端跨域兜底：不带外链图重新生成
+        const fallbackCanvas = document.createElement('canvas');
+        fallbackCanvas.width = 750; fallbackCanvas.height = 1120;
+        const fctx = fallbackCanvas.getContext('2d');
+        drawDreamcoreCardBg(fctx, 750, 1120);
+        fctx.fillStyle = 'rgba(255,255,255,0.90)';
+        roundRect(fctx, 48, 220, 654, 760, 32);
+        fctx.fill();
+        fctx.fillStyle = '#122449';
+        fctx.font = '700 38px "Songti SC", serif';
+        wrapText(fctx, d.title || '无题之梦', 86, 300, 578, 50, 2);
+        fctx.fillStyle = '#2a416c';
+        fctx.font = '28px sans-serif';
+        wrapText(fctx, d.content || '', 86, 440, 578, 46, 8);
+        showGeneratedCardModal('梦境分享卡片', fallbackCanvas.toDataURL('image/png'), `美梦成真_${d.date}.png`);
+      }
+    };
+
+    window.generateCalendarCard = function() {
+      const y = state.calYear, m = state.calMonth;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      const w = 780, h = 1080;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      drawDreamcoreCardBg(ctx, w, h);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 34px "Songti SC", serif';
+      ctx.fillText('美梦成真 · 梦境月历', 54, 108);
+      ctx.font = '26px sans-serif';
+      ctx.fillStyle = 'rgba(235,244,255,0.92)';
+      ctx.fillText(`${y} 年 ${m + 1} 月 · ${state.data.profile.nickname}`, 54, 152);
+
+      // 日历白雾面板
+      ctx.fillStyle = 'rgba(255,255,255,0.90)';
+      roundRect(ctx, 44, 210, w - 88, 720, 30);
+      ctx.fill();
+
+      const weeks = ['日', '一', '二', '三', '四', '五', '六'];
+      const cellW = (w - 136) / 7;
+      ctx.fillStyle = '#6880a8';
+      ctx.font = '600 22px sans-serif';
+      ctx.textAlign = 'center';
+      weeks.forEach((wk, i) => ctx.fillText(wk, 68 + i * cellW + cellW / 2, 268));
+
+      let dreamCount = 0, sleepSum = 0, sleepDays = 0;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const idx = firstDay + day - 1;
+        const col = idx % 7;
+        const row = Math.floor(idx / 7);
+        const cx = 68 + col * cellW;
+        const cy = 294 + row * 94;
+
+        const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const agg = getDayAggregate(dStr);
+        const hasDream = agg.dreams.length > 0 || Boolean(agg.meta.dreamSupplement);
+        const hasBed = agg.bedtimes.length > 0 || Boolean(agg.meta.bedtimeSupplement);
+        const hasSleep = agg.meta.sleepHours !== undefined && agg.meta.sleepHours !== '';
+        if (hasDream) dreamCount += Math.max(1, agg.dreams.length);
+        if (hasSleep) { sleepSum += Number(agg.meta.sleepHours); sleepDays++; }
+
+        ctx.fillStyle = (hasDream || hasBed || hasSleep) ? '#e6f0ff' : '#f6f9ff';
+        roundRect(ctx, cx + 4, cy, cellW - 8, 82, 14);
+        ctx.fill();
+
+        ctx.fillStyle = '#122449';
+        ctx.font = '600 24px sans-serif';
+        ctx.fillText(String(day), cx + cellW / 2, cy + 34);
+
+        const marks = `${hasDream ? '☾' : ''}${hasBed ? '☁' : ''}${hasSleep ? '◷' : ''}`;
+        if (marks) {
+          ctx.fillStyle = '#2c5cc5';
+          ctx.font = '18px sans-serif';
+          ctx.fillText(marks, cx + cellW / 2, cy + 66);
+        }
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#314b7a';
+      ctx.font = '23px sans-serif';
+      const avgSleep = sleepDays ? `${(sleepSum / sleepDays).toFixed(1)}h` : '未统计';
+      ctx.fillText(`本月梦境：${dreamCount} 场   ·   平均睡眠：${avgSleep}`, 70, 892);
+
+      ctx.fillStyle = '#536f9c';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('☾ 梦境   ☁ 睡前记录   ◷ 睡眠时长   ·   本机私密生成，不会自动公开', 54, 995);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      showGeneratedCardModal(`${y}年${m + 1}月 梦境日历卡片`, dataUrl, `梦境日历_${y}_${m + 1}.png`);
+    };
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function showGeneratedCardModal(title, dataUrl, filename) {
+      window._lastCardUrl = dataUrl;
+      openModal(title, `
+        <div style="text-align:center;margin-bottom:12px;">
+          <img src="${dataUrl}" alt="${escapeHtml(title)}" style="width:100%;max-height:56vh;object-fit:contain;border-radius:16px;box-shadow:0 8px 24px rgba(15,35,77,0.16);" />
+        </div>
+        <div class="muted" style="text-align:center;margin-bottom:12px;">卡片仅在您的本机生成，未自动上传；手机端也可长按图片直接保存。</div>
+        <button class="btn btn-primary btn-block" onclick="downloadOrShareImage(window._lastCardUrl,'${escapeHtml(filename)}', false)">保存到相册 / 下载</button>
+      `);
+    }
+
+    window.previewDreamCover = function(dreamId) {
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      const src = getDreamCoverSrc(d);
+      if (d && src) previewImage(src, d.title || '梦境封面');
+    };
+    window.shareDreamCover = function(dreamId, preferShare) {
+      const d = state.data.dreams.find(x => x.id === dreamId);
+      const src = getDreamCoverSrc(d);
+      if (d && src) downloadOrShareImage(src, `${(d.title || 'dream').slice(0, 20)}.png`, preferShare);
+    };
+    window.previewStudioResult = function() {
+      if (state.studioState.resultUrl) previewImage(state.studioState.resultUrl, '梦境画室生成画面');
+    };
+    window.shareStudioResult = function(preferShare) {
+      if (state.studioState.resultUrl) downloadOrShareImage(state.studioState.resultUrl, `dream_${todayStr()}.png`, preferShare);
+    };
+    window.previewImage = function(url, title) {
+      window._modalImgUrl = url;
+      openModal(title || '画面预览', `
+        <img src="${url}" style="width:100%;max-height:66vh;object-fit:contain;border-radius:14px;display:block;margin-bottom:12px;" />
+        <button class="btn btn-primary btn-block" onclick="downloadOrShareImage(window._modalImgUrl,'dream.png', false)">保存到相册 / 下载</button>
+      `);
+    };
+
+    window.downloadOrShareImage = async function(url, filename, preferShare) {
+      try {
+        const res = await fetch(toCanvasSafeImageUrl(url));
+        const blob = await res.blob();
+        const file = new File([blob], filename, { type: blob.type || 'image/png' });
+
+        if (preferShare && navigator.share) {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: '美梦成真 Dream', text: '分享我的蓝白梦境卡片', files: [file] });
+            return;
+          }
+          await navigator.share({ title: '美梦成真 Dream', text: '分享我的蓝白梦境卡片', url: window.location.href });
+          return;
+        }
+
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+        showToast(preferShare ? '当前浏览器不支持直接分享图片，已为您下载图片文件' : '已触发图片保存/下载');
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // 跨域外链图片降级打开新标签方便手机长按保存
+        window.open(url, '_blank');
+        showToast('已打开原图，长按图片即可保存到相册');
+      }
+    };
+
+    // ==================== 总渲染入口 ====================
+    function render() {
+      const main = document.getElementById('appMain');
+      if (state.tab === 'dreams') main.innerHTML = renderDreamsTab();
+      else if (state.tab === 'melody') main.innerHTML = renderMelodyTab();
+      else if (state.tab === 'calendar') main.innerHTML = renderCalendarTab();
+      else if (state.tab === 'circle') main.innerHTML = renderCircleTab();
+      else if (state.tab === 'profile') main.innerHTML = renderProfileTab();
+    }
+
+    // 启动初始化
+    state.audio.timerMin = state.data.profile.defaultTimer ?? 15;
+    render();
+    checkHealth(true);
+  })();
+  </script>
+</body>
+</html>

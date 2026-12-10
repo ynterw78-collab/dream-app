@@ -1,0 +1,236 @@
+// functions/api/image.js
+// 服务端安全代理：火山方舟即梦同源生图（Seedream /images/generations）
+// 支持任务查询与防重复提交（使用 EdgeOne KV 可持久化任务状态；密钥仅保存在服务端环境变量）
+
+const CORS_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Cache-Control': 'no-store'
+};
+
+function jsonResp(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
+}
+
+// 兼容 Seedream 4.5 / 5.0 / 5.5 2K 分辨率规则（总像素落在 [3686400, 4624220] 且保持常见比例）
+const SIZE_MAP = {
+  '1:1': '2048x2048',
+  '3:4': '1776x2368',
+  '9:16': '1440x2560',
+  '16:9': '2560x1440'
+};
+
+export async function onRequest({ request, env }) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
+  const e = env || {};
+  const kv = e.DREAM_KV || (typeof DREAM_KV !== 'undefined' ? DREAM_KV : null);
+
+  // GET /api/image?proxyUrl=... ：同域安全代理火山方舟生图结果（解决 Canvas 分享卡片跨域与相册下载）
+  if (request.method === 'GET') {
+    const url = new URL(request.url);
+    const proxyUrl = (url.searchParams.get('proxyUrl') || '').trim();
+    if (proxyUrl) {
+      let target;
+      try {
+        target = new URL(proxyUrl);
+      } catch {
+        return jsonResp({ ok: false, code: 'INVALID_URL', error: '图片地址格式无效' }, 400);
+      }
+      const host = target.hostname.toLowerCase();
+      const allowed = target.protocol === 'https:' && (
+        host.endsWith('.volces.com') ||
+        host.endsWith('.volccdn.com') ||
+        host.endsWith('.byteimg.com') ||
+        host.endsWith('.ibytedtos.com')
+      );
+      if (!allowed) {
+        return jsonResp({ ok: false, code: 'HOST_NOT_ALLOWED', error: '仅允许代理受信任的图片源域名' }, 403);
+      }
+      try {
+        const imgRes = await fetch(target.toString());
+        if (!imgRes.ok) {
+          return jsonResp({ ok: false, code: 'IMAGE_FETCH_FAILED', error: `获取原图失败（HTTP ${imgRes.status}）` }, 502);
+        }
+        const ct = imgRes.headers.get('content-type') || 'image/jpeg';
+        const buf = await imgRes.arrayBuffer();
+        return new Response(buf, {
+          status: 200,
+          headers: {
+            'Content-Type': ct,
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'public, max-age=3600'
+          }
+        });
+      } catch (err) {
+        return jsonResp({ ok: false, code: 'PROXY_ERROR', error: `图片代理读取失败：${err.message}` }, 502);
+      }
+    }
+
+    const taskId = (url.searchParams.get('taskId') || '').trim();
+    if (!taskId) {
+      return jsonResp({ ok: false, code: 'MISSING_TASK_ID', error: '请提供要查询的任务编号（taskId）' }, 400);
+    }
+    if (!kv) {
+      return jsonResp({
+        ok: false,
+        code: 'KV_NOT_BOUND',
+        error: '尚未绑定 EdgeOne KV（DREAM_KV），无法跨请求查询历史任务记录。请在控制台绑定 DREAM_KV 或查看本机已保存的封面。'
+      }, 404);
+    }
+    try {
+      const saved = await kv.get(`img_task:${taskId}`);
+      if (!saved) {
+        return jsonResp({ ok: false, code: 'TASK_NOT_FOUND', error: `未找到任务 ${taskId} 的记录（可能已过期或编号有误）` }, 404);
+      }
+      return jsonResp({ ok: true, task: JSON.parse(saved) });
+    } catch (err) {
+      return jsonResp({ ok: false, code: 'KV_ERROR', error: `查询任务失败：${err.message}` }, 500);
+    }
+  }
+
+  if (request.method !== 'POST') {
+    return jsonResp({ ok: false, code: 'METHOD_NOT_ALLOWED', error: '仅支持 GET/POST 请求' }, 405);
+  }
+
+  const apiKey = e.IMAGE_API_KEY || e.ARK_API_KEY || '';
+  const baseUrl = (e.IMAGE_BASE_URL || 'https://ark.cn-beijing.volces.com/api/v3').replace(/\/+$/, '');
+  const model = e.IMAGE_MODEL || '';
+
+  if (!apiKey || !model) {
+    return jsonResp({
+      ok: false,
+      code: 'NOT_CONFIGURED',
+      error: '服务端尚未配置即梦/火山方舟生图参数。请在腾讯云 EdgeOne Pages 环境变量中设置 IMAGE_API_KEY（或 ARK_API_KEY）和 IMAGE_MODEL（例如 doubao-seedream-4-5-251128 或控制台最新 Seedream 模型 ID）后重新部署。'
+    }, 503);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResp({ ok: false, code: 'BAD_REQUEST', error: '请求体 JSON 格式错误' }, 400);
+  }
+
+  const prompt = (body.prompt || '').trim();
+  const aspectRatio = body.aspectRatio || '3:4';
+  const refImageBase64 = body.refImageBase64 || '';
+  const taskId = (body.taskId || `dream_img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).slice(0, 64);
+
+  if (!prompt) {
+    return jsonResp({ ok: false, code: 'EMPTY_PROMPT', error: '生图描述不能为空' }, 400);
+  }
+
+  // 防重复提交检查：同一 taskId 已成功则直接复用结果，避免网络抖动重复扣费
+  if (kv) {
+    try {
+      const existingRaw = await kv.get(`img_task:${taskId}`);
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw);
+        if (existing.status === 'succeeded' && existing.imageUrl) {
+          return jsonResp({ ok: true, reused: true, task: existing });
+        }
+        if (existing.status === 'running') {
+          return jsonResp({ ok: false, code: 'TASK_IN_PROGRESS', taskId, error: '该生图任务正在生成中，请勿重复提交，稍后点击「查询已有任务」获取结果。' }, 409);
+        }
+      }
+      await kv.put(`img_task:${taskId}`, JSON.stringify({
+        taskId,
+        status: 'running',
+        prompt,
+        aspectRatio,
+        model,
+        createdAt: new Date().toISOString()
+      }));
+    } catch {}
+  }
+
+  // 校验参考图格式
+  if (refImageBase64 && !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(refImageBase64)) {
+    return jsonResp({ ok: false, code: 'INVALID_IMAGE_FORMAT', error: '参考图仅支持 JPG / PNG / WebP 格式。' }, 400);
+  }
+
+  const payload = {
+    model,
+    prompt,
+    size: SIZE_MAP[aspectRatio] || '2K',
+    response_format: 'url',
+    watermark: false
+  };
+
+  if (refImageBase64) {
+    payload.image = refImageBase64;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 58000);
+
+  try {
+    const upstream = await fetch(`${baseUrl}/images/generations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    const rawText = await upstream.text();
+    let parsed = null;
+    try { parsed = JSON.parse(rawText); } catch {}
+
+    if (!upstream.ok) {
+      const msg = parsed?.error?.message || parsed?.message || rawText.slice(0, 180);
+      const errTask = { taskId, status: 'failed', prompt, model, error: msg, updatedAt: new Date().toISOString() };
+      if (kv) { try { await kv.put(`img_task:${taskId}`, JSON.stringify(errTask)); } catch {} }
+
+      if (/Safe Experience Mode|usage limit|has been paused/i.test(msg)) {
+        return jsonResp({ ok: false, code: 'SAFE_MODE_LIMIT', taskId, error: `火山方舟模型 ${model} 已触发「安心体验模式」额度上限并暂停服务。请前往火山方舟控制台「开通管理」找到该模型，调高限额或关闭「安心体验模式」（确保账户有可用余额）后再试。` }, 429);
+      }
+      if (/not activated|has not activated/i.test(msg)) {
+        return jsonResp({ ok: false, code: 'MODEL_NOT_ACTIVATED', taskId, error: `你的火山方舟账号尚未开通生图模型 ${model}。请前往火山方舟控制台「开通管理 / 模型广场」找到该模型点击「开通服务」后再重试。` }, 403);
+      }
+      if (upstream.status === 401 || upstream.status === 403) {
+        return jsonResp({ ok: false, code: 'AUTH_ERROR', taskId, error: `即梦/方舟鉴权或权限失败（${upstream.status}）：${msg}` }, 502);
+      }
+      if (upstream.status === 402 || upstream.status === 429) {
+        return jsonResp({ ok: false, code: 'QUOTA_EXCEEDED', taskId, error: '生图账户额度不足或请求过于频繁，请检查火山方舟配额。' }, 429);
+      }
+      if (upstream.status === 400) {
+        return jsonResp({ ok: false, code: 'CONTENT_OR_PARAM_ERROR', taskId, error: `生图参数校验未通过或画面内容触发安全审核：${msg}` }, 400);
+      }
+      return jsonResp({ ok: false, code: 'UPSTREAM_ERROR', taskId, error: `生图服务返回异常（${upstream.status}）：${msg}` }, 502);
+    }
+
+    const first = parsed?.data?.[0];
+    const imageUrl = first?.url || (first?.b64_json ? `data:image/png;base64,${first.b64_json}` : '');
+    if (!imageUrl) {
+      return jsonResp({ ok: false, code: 'EMPTY_RESULT', taskId, error: '生图接口未返回有效图片地址，请检查模型版本或参数。' }, 502);
+    }
+
+    const doneTask = {
+      taskId,
+      status: 'succeeded',
+      prompt,
+      aspectRatio,
+      model,
+      imageUrl,
+      completedAt: new Date().toISOString()
+    };
+    if (kv) { try { await kv.put(`img_task:${taskId}`, JSON.stringify(doneTask)); } catch {} }
+
+    return jsonResp({ ok: true, task: doneTask });
+  } catch (err) {
+    clearTimeout(timer);
+    if (err.name === 'AbortError') {
+      return jsonResp({ ok: false, code: 'TIMEOUT', taskId, error: '生图等待超时（网络波动）。可先记录任务号，稍后查询或重试。' }, 504);
+    }
+    return jsonResp({ ok: false, code: 'NETWORK_ERROR', taskId, error: `连接即梦/方舟生图接口失败：${err.message || '网络异常'}` }, 502);
+  }
+}

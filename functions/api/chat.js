@@ -1,0 +1,303 @@
+// functions/api/chat.js
+// 服务端安全代理：多视角 AI 解梦 / 睡前聊一聊 / AI 梦境助眠乐谱编曲
+// 默认对接火山方舟 (ark.cn-beijing.volces.com)，兼容 DeepSeek / 阿里云百炼 / 智谱等所有国产 OpenAI 协议接口
+
+const CORS_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Cache-Control': 'no-store'
+};
+
+function jsonResp(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
+}
+
+const PERSPECTIVE_PROMPTS = {
+  personal: {
+    label: '个人联想',
+    note: '基于个人情绪、记忆意象与内在感受展开自由联想',
+    instruction: '以温和、启发式的「个人联想」视角解析梦境：围绕梦中的情绪转折、感官细节与潜藏心愿给出 3~4 条开放式联想，不做绝对断语。'
+  },
+  zhougong: {
+    label: '周公解梦（民俗文化视角）',
+    note: '传统民俗文化意象参考，不宣称古籍逐字依据，不作吉凶预测',
+    instruction: '以中国传统「周公解梦」民俗文化视角解读梦中的核心物象象征意义。必须温和客观，明确作为文化意象联想，严禁做宿命论或吉凶预测，也不要编造古籍原文。'
+  },
+  zhouyi: {
+    label: '周易意象（文化象征联想）',
+    note: '借用八卦/自然意象进行哲学与状态联想，不作占卜预测',
+    instruction: '借用《周易》中的自然意象（如水、风、山、月、泽、行健、含章等阴阳动静平衡观念）对照梦境氛围进行哲学象征联想，启发自我觉察，严禁算命或未来预测。'
+  },
+  jung: {
+    label: '荣格视角',
+    note: '分析心理学原型、阴影、阿尼玛/阿尼姆斯与自性化象征',
+    instruction: '以卡尔·荣格分析心理学视角解读梦境：关注原型意象、阴影面、人格面具、补偿机制或自我整合倾向，语言清晰通俗，避免生硬说教。'
+  },
+  freud: {
+    label: '弗洛伊德视角',
+    note: '经典精神分析视角：愿望达成、凝缩与移置象征',
+    instruction: '以弗洛伊德精神分析视角解读梦境：探讨梦中可能存在的潜意识愿望、情绪移置、凝缩或防御表达，保持尊重与克制，避免武断贴标签。'
+  },
+  daily: {
+    label: '梦与日常经历的联系',
+    note: '结合白天残余记忆、近期压力与睡前思绪进行现实映射',
+    instruction: '以「梦与日常经历的联系」（日间残余理论）视角分析梦境如何加工近期生活事件、睡前思绪与情绪负荷，尤其结合用户附带的睡前记录（若有）。'
+  }
+};
+
+function extractJson(text) {
+  if (!text) return null;
+  const cleaned = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+export async function onRequest({ request, env }) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+  if (request.method !== 'POST') {
+    return jsonResp({ ok: false, code: 'METHOD_NOT_ALLOWED', error: '仅支持 POST 请求' }, 405);
+  }
+
+  const e = env || {};
+  const apiKey = e.LLM_API_KEY || e.ARK_API_KEY || '';
+  const baseUrl = (e.LLM_BASE_URL || 'https://ark.cn-beijing.volces.com/api/v3').replace(/\/+$/, '');
+  const model = e.LLM_MODEL || '';
+
+  if (!apiKey || !model) {
+    return jsonResp({
+      ok: false,
+      code: 'NOT_CONFIGURED',
+      error: '服务端尚未配置国产大模型参数。请在腾讯云 EdgeOne Pages 环境变量中设置 LLM_API_KEY（或 ARK_API_KEY）与 LLM_MODEL 后重新部署。'
+    }, 503);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResp({ ok: false, code: 'BAD_REQUEST', error: '请求体 JSON 格式错误' }, 400);
+  }
+
+  const mode = body.mode || 'interpret';
+  let messages = [];
+
+  if (mode === 'interpret') {
+    const pKey = body.perspective;
+    const pCfg = PERSPECTIVE_PROMPTS[pKey];
+    if (!pCfg) {
+      return jsonResp({ ok: false, code: 'INVALID_PERSPECTIVE', error: '未知的解梦视角' }, 400);
+    }
+    const dream = body.dream || {};
+    const bedtimeText = body.bedtimeText ? `\n【关联的睡前记录】：${body.bedtimeText}` : '\n【关联的睡前记录】：用户未关联睡前记录。';
+
+    messages = [
+      {
+        role: 'system',
+        content: `你是「美梦成真 Dream」的梦境文化与自我探索助手。${pCfg.instruction}
+你必须严格输出合法 JSON，不要输出任何额外说明或 Markdown 标记，字段如下：
+{
+  "summary": "60~110字的主题摘要，安静、有画面感、克制真诚",
+  "associations": ["联想1（40~70字）", "联想2（40~70字）", "联想3（40~70字）"],
+  "reflectionQuestion": "1个温柔、具体的自我反思问题",
+  "sourceNote": "简短说明本次视角的方法来源与参考边界（20~40字）"
+}
+注意：结果仅用于自我联想与文化探索，严禁进行医学/心理疾病诊断或确定性未来预测。`
+      },
+      {
+        role: 'user',
+        content: `【梦境标题】：${dream.title || '无题梦境'}
+【醒来情绪】：${(dream.emotions || []).join('、') || '未标注'}
+【梦境原始描述】：${dream.content || ''}
+【补充细节】：${dream.details || '无'}${bedtimeText}
+请仅从「${pCfg.label}」单一视角输出 JSON。`
+      }
+    ];
+  } else if (mode === 'bedtime_chat') {
+    const content = (body.content || '').trim();
+    const mood = body.mood || '';
+    if (!content) {
+      return jsonResp({ ok: false, code: 'EMPTY_CONTENT', error: '请先写下睡前想法' }, 400);
+    }
+    messages = [
+      {
+        role: 'system',
+        content: `你是「美梦成真 Dream」的睡前陪伴助手。用户准备入睡，请你用安静、低刺激、真诚克制的语气回应，不夸张、不鸡汤、不居高临下，也不作医学诊断。
+严格输出合法 JSON：
+{
+  "reply": "80~140字的温和陪伴回应，接住情绪并帮用户慢慢放松",
+  "organizedPoints": ["帮用户轻柔梳理出的1~3条要点，每条不超过25字"],
+  "sleepTip": "1句简短的当下放松小建议（如放慢呼气、暂放明日待办）"
+}`
+      },
+      {
+        role: 'user',
+        content: `【此刻情绪】：${mood || '平静'}\n【睡前记录】：${content}`
+      }
+    ];
+  } else if (mode === 'bedtime_dialogue') {
+    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const mood = body.mood || '平静';
+    if (history.length === 0) {
+      return jsonResp({ ok: false, code: 'EMPTY_CONTENT', error: '请先说一句想聊的话' }, 400);
+    }
+    messages = [
+      {
+        role: 'system',
+        content: `你是「美梦成真 Dream」的睡前月光陪伴者。用户正在准备入睡，此刻情绪是「${mood}」。请你像一位安静、温柔、真诚的朋友一样陪用户轻声聊几句：
+1. 回复简短舒缓（50~110字），低刺激、不说教、不堆砌大道理，先接住情绪再轻轻安抚；
+2. 严禁做医学或心理疾病诊断；
+3. 直接输出自然温暖的中文回复纯文本，不要输出 JSON 或 Markdown 标题。`
+      },
+      ...history.map(m => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: String(m.content || '').slice(0, 600)
+      }))
+    ];
+  } else if (mode === 'music_score') {
+    const dream = body.dream || {};
+    messages = [
+      {
+        role: 'system',
+        content: `你是「美梦成真 Dream」的助眠氛围编曲师。根据用户梦境的意象与情绪，创作一段轻柔、舒缓、适合助眠的五声音阶/蓝调夜曲合成器乐谱参数。
+严格输出合法 JSON：
+{
+  "trackTitle": "4~12字的诗意曲名",
+  "moodDescription": "25~45字的听感与梦境呼应说明",
+  "bpm": 56,
+  "scaleNotes": [261.63, 293.66, 329.63, 392.00, 440.00, 523.25],
+  "padRootHz": 130.81,
+  "noiseType": "pink",
+  "noiseLevel": 0.12,
+  "pattern": [0, 2, 4, 3, 1, 5, 4, 2]
+}
+约束：bpm 在 48~68 之间；scaleNotes 为 5~7 个柔和中频赫兹数(196~660之间)；padRootHz 在 98~175 之间；noiseType 仅限 "pink" | "brown" | "white"；pattern 为 8~12 个对应 scaleNotes 的合法下标整数。`
+      },
+      {
+        role: 'user',
+        content: `【梦境标题】：${dream.title || '月夜之梦'}\n【情绪】：${(dream.emotions || []).join('、') || '宁静'}\n【描述】：${(dream.content || '').slice(0, 400)}`
+      }
+    ];
+  } else {
+    return jsonResp({ ok: false, code: 'INVALID_MODE', error: '不支持的请求模式' }, 400);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+
+  try {
+    const upstream = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: mode === 'music_score' ? 0.6 : 0.75
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    const rawText = await upstream.text();
+    let parsedUpstream = null;
+    try { parsedUpstream = JSON.parse(rawText); } catch {}
+
+    if (!upstream.ok) {
+      const msg = parsedUpstream?.error?.message || parsedUpstream?.message || rawText.slice(0, 180);
+      if (upstream.status === 401 || upstream.status === 403) {
+        return jsonResp({ ok: false, code: 'AUTH_ERROR', error: `大模型鉴权失败（${upstream.status}），请检查 EdgeOne 环境变量中的 LLM_API_KEY 与模型接入权限。` }, 502);
+      }
+      if (upstream.status === 402 || upstream.status === 429) {
+        return jsonResp({ ok: false, code: 'QUOTA_EXCEEDED', error: `大模型额度不足或触发限流（${upstream.status}），请检查对应云平台账户余额与限额。` }, 429);
+      }
+      return jsonResp({ ok: false, code: 'UPSTREAM_ERROR', error: `大模型服务返回异常（${upstream.status}）：${msg}` }, 502);
+    }
+
+    const content = parsedUpstream?.choices?.[0]?.message?.content || '';
+    const structured = extractJson(content);
+
+    if (mode === 'interpret') {
+      const pCfg = PERSPECTIVE_PROMPTS[body.perspective];
+      const result = structured ? {
+        summary: structured.summary || content.slice(0, 160),
+        associations: Array.isArray(structured.associations) && structured.associations.length ? structured.associations : [content],
+        reflectionQuestion: structured.reflectionQuestion || '这个梦里最让你印象深刻的一个画面，在近期生活中曾以怎样的感受出现过？',
+        sourceNote: structured.sourceNote || pCfg.note
+      } : {
+        summary: content.slice(0, 140),
+        associations: [content],
+        reflectionQuestion: '回看这段梦境，哪一种情绪是你醒来后最想留意的？',
+        sourceNote: pCfg.note
+      };
+      return jsonResp({ ok: true, mode, model, result });
+    }
+
+    if (mode === 'bedtime_chat') {
+      const result = structured ? {
+        reply: structured.reply || content,
+        organizedPoints: Array.isArray(structured.organizedPoints) ? structured.organizedPoints : [],
+        sleepTip: structured.sleepTip || '把手机调暗，跟随 4 秒吸气、6 秒呼气慢慢放松肩颈。'
+      } : {
+        reply: content,
+        organizedPoints: [],
+        sleepTip: '今晚先写到这里，把未完成的事交给明天。'
+      };
+      return jsonResp({ ok: true, mode, model, result });
+    }
+
+    if (mode === 'bedtime_dialogue') {
+      return jsonResp({ ok: true, mode, model, reply: content.trim() || '我在听呢，慢慢来，今晚不必急着想明白所有事。' });
+    }
+
+    if (mode === 'music_score') {
+      const fallback = {
+        trackTitle: `${(body.dream?.title || '月光').slice(0, 8)}·夜曲`,
+        moodDescription: '轻柔的低频月夜底噪配合缓慢五声音阶，伴随呼吸渐渐平静。',
+        bpm: 56,
+        scaleNotes: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25],
+        padRootHz: 130.81,
+        noiseType: 'pink',
+        noiseLevel: 0.1,
+        pattern: [0, 2, 4, 3, 1, 5, 4, 2]
+      };
+      const score = structured && Array.isArray(structured.scaleNotes) ? {
+        trackTitle: structured.trackTitle || fallback.trackTitle,
+        moodDescription: structured.moodDescription || fallback.moodDescription,
+        bpm: Math.min(72, Math.max(44, Number(structured.bpm) || 56)),
+        scaleNotes: structured.scaleNotes.map(Number).filter(n => n >= 130 && n <= 880).slice(0, 7),
+        padRootHz: Math.min(220, Math.max(82, Number(structured.padRootHz) || 130.81)),
+        noiseType: ['pink', 'brown', 'white'].includes(structured.noiseType) ? structured.noiseType : 'pink',
+        noiseLevel: Math.min(0.25, Math.max(0.03, Number(structured.noiseLevel) || 0.1)),
+        pattern: Array.isArray(structured.pattern) ? structured.pattern.map(n => Math.max(0, parseInt(n, 10) || 0)).slice(0, 12) : fallback.pattern
+      } : fallback;
+      if (score.scaleNotes.length < 3) score.scaleNotes = fallback.scaleNotes;
+      return jsonResp({ ok: true, mode, model, score });
+    }
+
+    return jsonResp({ ok: true, content });
+  } catch (err) {
+    clearTimeout(timer);
+    if (err.name === 'AbortError') {
+      return jsonResp({ ok: false, code: 'TIMEOUT', error: '大模型响应超时（超过 45 秒），请稍后重试。' }, 504);
+    }
+    return jsonResp({ ok: false, code: 'NETWORK_ERROR', error: `服务端请求大模型失败：${err.message || '网络异常'}` }, 502);
+  }
+}
