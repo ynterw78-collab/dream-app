@@ -665,7 +665,7 @@
     }
 
     /* 表单元素 */
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 12px; min-width: 0; }
     .field label {
       display: block;
       font-size: 13px;
@@ -674,16 +674,29 @@
       margin-bottom: 6px;
     }
     input[type="text"], input[type="tel"], input[type="password"], input[type="date"], input[type="number"], input[type="url"], textarea, select {
+      display: block;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 10px 13px;
       border-radius: var(--radius-sm);
       border: 1px solid rgba(44, 92, 197, 0.18);
       background: rgba(255, 255, 255, 0.88);
       color: var(--ink);
       font-family: inherit;
-      font-size: 14.5px;
+      font-size: 15px;
       outline: none;
+      -webkit-appearance: none;
+      appearance: none;
       transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="date"] {
+      min-height: 44px;
+      line-height: 1.4;
+      text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
     }
     input:focus, textarea:focus, select:focus {
       border-color: var(--accent);
@@ -1237,6 +1250,7 @@
       max-width: 468px;
       max-height: 88vh;
       overflow-y: auto;
+      overflow-x: hidden;
       background: var(--card-strong);
       border-radius: 24px;
       padding: 18px 18px calc(18px + var(--safe-bottom));
