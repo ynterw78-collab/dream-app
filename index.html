@@ -673,7 +673,7 @@
       color: var(--ink-sub);
       margin-bottom: 6px;
     }
-    input[type="text"], input[type="date"], input[type="number"], input[type="url"], textarea, select {
+    input[type="text"], input[type="tel"], input[type="password"], input[type="date"], input[type="number"], input[type="url"], textarea, select {
       width: 100%;
       padding: 10px 13px;
       border-radius: var(--radius-sm);
@@ -1306,11 +1306,57 @@
     .empty-state .empty-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.85; }
 
     .post-card {
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.86);
       border: 1px solid #ffffff;
       border-radius: var(--radius-md);
       padding: 14px;
       margin-bottom: 12px;
+      box-shadow: 0 8px 22px rgba(17, 42, 92, 0.08);
+    }
+    .comment-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .link-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 11.5px;
+      padding: 1px 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      opacity: 0.82;
+    }
+    .link-del-btn:active { opacity: 1; }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      margin-bottom: 14px;
+    }
+    .auth-tab-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-sub);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .auth-tab-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 3px 10px rgba(20, 48, 108, 0.12);
     }
     .avatar-circle {
       width: 40px; height: 40px;
@@ -1520,6 +1566,18 @@
     const STORAGE_KEY = 'dream_app_cn_v1_data';
     const CONFIG_KEY = 'dream_app_cn_v1_api_base';
     const LIKED_KEY = 'dream_app_cn_v1_liked';
+    const AUTH_TOKEN_KEY = 'dream_app_cn_v1_auth_token';
+    const CLIENT_ID_KEY = 'dream_app_cn_v1_client_id';
+    const SKIP_AUTH_KEY = 'dream_app_cn_v1_skip_auth';
+
+    function getOrCreateClientId() {
+      let id = StorageAdapter.get(CLIENT_ID_KEY);
+      if (!id) {
+        id = `guest_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        try { StorageAdapter.set(CLIENT_ID_KEY, id); } catch {}
+      }
+      return id;
+    }
 
     const EMOTION_PRESETS = ['宁静', '释然', '奇妙', '微惘', '温暖', '怀旧', '紧张', '疲惫', '期待'];
     const ART_STYLES = [
@@ -1629,7 +1687,16 @@
       circlePosts: [],
       circleCloud: false,
       circleLoaded: false,
+      circleFilter: 'all', // 'all' | 'dream' | 'bedtime'
       likedIds: JSON.parse(localStorage.getItem(LIKED_KEY) || '[]'),
+      clientId: getOrCreateClientId(),
+      auth: {
+        token: StorageAdapter.get(AUTH_TOKEN_KEY) || '',
+        user: null,
+        checked: false,
+        syncedAt: '',
+        guestLocalConfirmed: false
+      },
       // 生图运行时状态
       studioState: {
         status: 'idle', // idle | queued | generating | succeeded | failed
@@ -1661,13 +1728,349 @@
       }
     };
 
+    let syncDebounceTimer = null;
     function saveData() {
       try {
         StorageAdapter.set(STORAGE_KEY, JSON.stringify(state.data));
       } catch (e) {
         showToast('本机存储空间不足，请导出备份或清理大图');
       }
+      if (state.auth.token && state.auth.user) {
+        scheduleCloudSync();
+      }
     }
+
+    function scheduleCloudSync() {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(() => {
+        syncArchiveToCloud(true);
+      }, 900);
+    }
+
+    window.syncArchiveToCloud = async function(silent = false) {
+      if (!state.auth.token || !state.auth.user) {
+        if (!silent) openAuthModal('login', false);
+        return false;
+      }
+      try {
+        const res = await fetch(apiUrl('/api/auth'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state.auth.token}`
+          },
+          body: JSON.stringify({ action: 'sync_save', archive: state.data })
+        });
+        const data = await res.json().catch(() => ({ ok: false }));
+        if (res.ok && data.ok) {
+          state.auth.syncedAt = data.syncedAt || new Date().toISOString();
+          if (!silent) {
+            showToast('个人档案已同步至云端');
+            render();
+          }
+          return true;
+        }
+        if (!silent) showToast(data.error || '云端同步暂未成功');
+      } catch {
+        if (!silent) showToast('网络波动，档案已先保存在本机');
+      }
+      return false;
+    };
+
+    function getMyOwnerIds() {
+      const ids = [state.clientId];
+      if (state.auth.user?.userId) ids.unshift(state.auth.user.userId);
+      return ids.filter(Boolean);
+    }
+
+    function getPrimaryOwnerId() {
+      return state.auth.user?.userId || state.clientId;
+    }
+
+    function isOwnEntity(ownerId) {
+      if (!ownerId) return false;
+      return getMyOwnerIds().includes(ownerId);
+    }
+
+    // 检查是否已登录：未登录保存档案时温和提示先登录（也允许选择仅暂存本机）
+    function requireAuthOrGuestSave(actionLabel, doSaveFn) {
+      if (state.auth.user || state.auth.guestLocalConfirmed) {
+        doSaveFn();
+        return;
+      }
+      window._pendingSaveFn = doSaveFn;
+      openModal('登录后永久保存档案', `
+        <div class="notice-box" style="margin-bottom:14px;">
+          你正在保存「<strong>${escapeHtml(actionLabel)}</strong>」。登录后可自动同步到云端专属档案，换设备不丢失；也可选择暂不登录，先临时保存在当前手机里。
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="openAuthAfterSavePrompt()">立即登录 / 注册</button>
+          <button class="btn btn-soft" style="flex:1;" onclick="confirmGuestLocalSave()">仅暂存本机</button>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" onclick="closeModal()">返回编辑</button>
+      `);
+    }
+
+    window.openAuthAfterSavePrompt = function() {
+      openAuthModal('login', false, true);
+    };
+
+    window.confirmGuestLocalSave = function() {
+      state.auth.guestLocalConfirmed = true;
+      const fn = window._pendingSaveFn;
+      window._pendingSaveFn = null;
+      closeModal();
+      if (typeof fn === 'function') fn();
+    };
+
+    // ==================== 账号注册 / 登录 / 绑定手机号 ====================
+    async function initAuthSession() {
+      if (!state.auth.token) {
+        state.auth.checked = true;
+        const skipped = sessionStorage.getItem(SKIP_AUTH_KEY);
+        if (!skipped) {
+          setTimeout(() => {
+            if (!state.auth.user && !document.getElementById('modalBackdrop')?.classList.contains('open')) {
+              openAuthModal('login', true);
+            }
+          }, 260);
+        }
+        return;
+      }
+      try {
+        const res = await fetch(apiUrl('/api/auth'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state.auth.token}`
+          },
+          body: JSON.stringify({ action: 'me' })
+        });
+        const data = await res.json().catch(() => ({ ok: false }));
+        if (res.ok && data.ok && data.user) {
+          state.auth.user = data.user;
+          if (data.archive && typeof data.archive === 'object') {
+            applyCloudArchive(data.archive, data.user);
+          }
+        } else if (res.status === 401) {
+          state.auth.token = '';
+          StorageAdapter.remove(AUTH_TOKEN_KEY);
+        }
+      } catch {}
+      state.auth.checked = true;
+      render();
+    }
+
+    function applyCloudArchive(archive, user) {
+      const mergedProfile = {
+        ...defaultData().profile,
+        ...(state.data.profile || {}),
+        ...(archive.profile || {})
+      };
+      if (user?.nickname && (!archive.profile?.nickname)) {
+        mergedProfile.nickname = user.nickname;
+      }
+      state.data = {
+        ...defaultData(),
+        ...archive,
+        profile: mergedProfile,
+        dreams: Array.isArray(archive.dreams) ? archive.dreams : state.data.dreams,
+        bedtimeNotes: Array.isArray(archive.bedtimeNotes) ? archive.bedtimeNotes : state.data.bedtimeNotes,
+        dailyMeta: archive.dailyMeta && typeof archive.dailyMeta === 'object' ? archive.dailyMeta : state.data.dailyMeta,
+        localCirclePosts: Array.isArray(archive.localCirclePosts) ? archive.localCirclePosts : state.data.localCirclePosts
+      };
+      if (archive.syncedAt) state.auth.syncedAt = archive.syncedAt;
+      try { StorageAdapter.set(STORAGE_KEY, JSON.stringify(state.data)); } catch {}
+    }
+
+    window.openAuthModal = function(mode = 'login', isWelcome = false, runPendingAfter = false) {
+      window._authMode = mode;
+      window._authIsWelcome = isWelcome;
+      window._authRunPending = runPendingAfter;
+      const isReg = mode === 'register';
+      openModal(isWelcome ? '欢迎来到美梦成真 Dream' : (isReg ? '注册账号 · 绑定手机号' : '登录我的梦境档案'), `
+        <div class="notice-box" style="margin-bottom:12px;">
+          ${isWelcome
+            ? '先登录并绑定手机号，即可安全保存与同步你的<strong>梦册、睡前小记与月相日历</strong>；也可以先跳过登录自由逛逛。'
+            : '使用手机号与密码登录，个人梦境与日历档案将自动同步至云端。'}
+        </div>
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab-btn ${!isReg ? 'active' : ''}" onclick="openAuthModal('login', ${isWelcome}, ${runPendingAfter})">手机号登录</button>
+          <button type="button" class="auth-tab-btn ${isReg ? 'active' : ''}" onclick="openAuthModal('register', ${isWelcome}, ${runPendingAfter})">注册新账号</button>
+        </div>
+        <div class="field">
+          <label>手机号（中国大陆 11 位）</label>
+          <input type="tel" id="authPhone" maxlength="11" inputmode="numeric" placeholder="请输入 11 位手机号" />
+        </div>
+        <div class="field">
+          <label>${isReg ? '设置登录密码（至少 6 位）' : '登录密码'}</label>
+          <input type="password" id="authPassword" maxlength="64" placeholder="${isReg ? '请设置 6 位以上密码' : '请输入登录密码'}" />
+        </div>
+        ${isReg ? `
+          <div class="field">
+            <label>梦境昵称（可选）</label>
+            <input type="text" id="authNickname" maxlength="20" value="${escapeHtml(state.data.profile.nickname || '拾月旅人')}" placeholder="给自己起一个温柔的名字" />
+          </div>
+        ` : ''}
+        <div id="authErrorBox" class="notice-box danger hidden" style="margin-bottom:10px;"></div>
+        <button class="btn btn-primary btn-block" id="authSubmitBtn" onclick="submitAuthForm()">
+          ${isReg ? '注册并开启云端档案' : '登录并同步档案'}
+        </button>
+        <div style="text-align:center;margin-top:10px;">
+          <button type="button" class="btn btn-ghost btn-sm btn-block" onclick="skipAuthLogin()">
+            ${isWelcome ? '跳过登录，先体验逛逛' : '暂不登录'}
+          </button>
+        </div>
+      `);
+    };
+
+    window.skipAuthLogin = function() {
+      try { sessionStorage.setItem(SKIP_AUTH_KEY, '1'); } catch {}
+      closeModal();
+      showToast('已跳过登录进入体验模式，可随时在「我的」登录保存档案');
+    };
+
+    window.submitAuthForm = async function() {
+      const mode = window._authMode === 'register' ? 'register' : 'login';
+      const phone = (document.getElementById('authPhone')?.value || '').trim();
+      const password = document.getElementById('authPassword')?.value || '';
+      const nickname = (document.getElementById('authNickname')?.value || '').trim();
+      const errEl = document.getElementById('authErrorBox');
+      const btn = document.getElementById('authSubmitBtn');
+      const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+
+      if (!/^1[3-9]\d{9}$/.test(phone)) { showErr('请输入正确的 11 位手机号'); return; }
+      if (password.length < 6) { showErr('密码长度至少需要 6 位'); return; }
+
+      if (errEl) errEl.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = mode === 'register' ? '正在注册…' : '正在登录…'; }
+
+      try {
+        const payload = mode === 'register'
+          ? { action: 'register', phone, password, nickname: nickname || state.data.profile.nickname, initialArchive: state.data }
+          : { action: 'login', phone, password };
+        const res = await fetch(apiUrl('/api/auth'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `服务异常（HTTP ${res.status}）` }));
+        if (!res.ok || !data.ok || !data.token || !data.user) {
+          showErr(data.error || '登录失败，请稍后重试');
+          if (btn) { btn.disabled = false; btn.textContent = mode === 'register' ? '注册并开启云端档案' : '登录并同步档案'; }
+          return;
+        }
+
+        state.auth.token = data.token;
+        state.auth.user = data.user;
+        state.auth.syncedAt = new Date().toISOString();
+        StorageAdapter.set(AUTH_TOKEN_KEY, data.token);
+        try { sessionStorage.setItem(SKIP_AUTH_KEY, '1'); } catch {}
+
+        if (mode === 'register') {
+          state.data.profile.nickname = data.user.nickname || state.data.profile.nickname;
+          try { StorageAdapter.set(STORAGE_KEY, JSON.stringify(state.data)); } catch {}
+        } else if (data.archive && typeof data.archive === 'object') {
+          applyCloudArchive(data.archive, data.user);
+        } else {
+          // 首次登录若云端尚无档案，将当前本机档案同步上去
+          state.data.profile.nickname = data.user.nickname || state.data.profile.nickname;
+          syncArchiveToCloud(true);
+        }
+
+        closeModal();
+        showToast(mode === 'register' ? `注册成功，欢迎 ${data.user.nickname}` : `欢迎回来，${data.user.nickname}，云端档案已同步`);
+
+        if (window._authRunPending && typeof window._pendingSaveFn === 'function') {
+          const fn = window._pendingSaveFn;
+          window._pendingSaveFn = null;
+          fn();
+        } else {
+          render();
+        }
+      } catch (err) {
+        showErr(`网络连接失败：${err.message}`);
+        if (btn) { btn.disabled = false; btn.textContent = mode === 'register' ? '注册并开启云端档案' : '登录并同步档案'; }
+      }
+    };
+
+    window.openAccountSecurityModal = function() {
+      if (!state.auth.user) { openAuthModal('login', false); return; }
+      openModal('账号与手机号管理', `
+        <div class="notice-box" style="margin-bottom:12px;">
+          当前已绑定手机号：<strong>${escapeHtml(state.auth.user.maskedPhone)}</strong><br/>
+          可更换绑定手机号或修改登录密码（需验证当前密码）。
+        </div>
+        <div class="field">
+          <label>当前密码 *</label>
+          <input type="password" id="accCurPwd" placeholder="请输入当前登录密码" />
+        </div>
+        <div class="field">
+          <label>新手机号（不改可留空）</label>
+          <input type="tel" id="accNewPhone" maxlength="11" inputmode="numeric" placeholder="输入新的 11 位手机号" />
+        </div>
+        <div class="field">
+          <label>新密码（不改可留空，至少 6 位）</label>
+          <input type="password" id="accNewPwd" maxlength="64" placeholder="如需改密请填写新密码" />
+        </div>
+        <div id="accErrBox" class="notice-box danger hidden" style="margin-bottom:10px;"></div>
+        <button class="btn btn-primary btn-block" onclick="submitAccountSecurity()">保存修改</button>
+      `);
+    };
+
+    window.submitAccountSecurity = async function() {
+      const currentPassword = document.getElementById('accCurPwd')?.value || '';
+      const newPhone = (document.getElementById('accNewPhone')?.value || '').trim();
+      const newPassword = document.getElementById('accNewPwd')?.value || '';
+      const errEl = document.getElementById('accErrBox');
+      const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+
+      if (!currentPassword) { showErr('请输入当前密码进行验证'); return; }
+      if (!newPhone && !newPassword) { showErr('请至少填写一项要修改的内容'); return; }
+      if (newPhone && !/^1[3-9]\d{9}$/.test(newPhone)) { showErr('新手机号格式不正确'); return; }
+      if (newPassword && newPassword.length < 6) { showErr('新密码长度至少 6 位'); return; }
+
+      try {
+        const res = await fetch(apiUrl('/api/auth'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state.auth.token}`
+          },
+          body: JSON.stringify({ action: 'bind_phone', currentPassword, newPhone, newPassword })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !data.ok) {
+          showErr(data.error || '修改失败');
+          return;
+        }
+        state.auth.user = data.user;
+        closeModal();
+        showToast('账号绑定与安全设置已更新');
+        render();
+      } catch (err) {
+        showErr(`请求失败：${err.message}`);
+      }
+    };
+
+    window.logoutAccount = async function() {
+      const tok = state.auth.token;
+      state.auth.token = '';
+      state.auth.user = null;
+      state.auth.syncedAt = '';
+      StorageAdapter.remove(AUTH_TOKEN_KEY);
+      if (tok) {
+        try {
+          await fetch(apiUrl('/api/auth'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tok}` },
+            body: JSON.stringify({ action: 'logout' })
+          });
+        } catch {}
+      }
+      showToast('已退出登录');
+      render();
+    };
 
     function getDreamCoverSrc(d) {
       return (d && (d.cover || d.coverBackup)) || '';
@@ -2256,6 +2659,7 @@
               ` : ''}
               <div class="btn-row">
                 <button class="btn btn-soft btn-sm" onclick="openBedtimeAiChat('${n.id}')">☾ ${Array.isArray(n.chatHistory) && n.chatHistory.length ? '继续和 AI 聊天' : '和 AI 聊一聊'}</button>
+                <button class="btn btn-white btn-sm" onclick="openPublishToCircle(null, '${n.id}')">发到梦友圈</button>
               </div>
             </div>
           `).join('')}
@@ -2480,28 +2884,33 @@
       const customList = customRaw ? customRaw.split(/[\s,，、]+/).filter(Boolean).slice(0, 4) : [];
       const emotions = Array.from(new Set([...Array.from(window._editEmotions || []), ...customList]));
 
-      if (editId) {
-        const idx = state.data.dreams.findIndex(d => d.id === editId);
-        if (idx !== -1) {
-          state.data.dreams[idx] = { ...state.data.dreams[idx], date, title, content, details, emotions };
+      const doSave = () => {
+        if (editId) {
+          const idx = state.data.dreams.findIndex(d => d.id === editId);
+          if (idx !== -1) {
+            state.data.dreams[idx] = { ...state.data.dreams[idx], date, title, content, details, emotions };
+          }
+        } else {
+          const newDream = {
+            id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            date, title, content, details, emotions,
+            cover: '',
+            coverBackup: '',
+            interpretations: {},
+            studioDraft: null,
+            lastImageTaskId: '',
+            createdAt: new Date().toISOString()
+          };
+          state.data.dreams.unshift(newDream);
+          state.activeDreamId = newDream.id;
         }
-      } else {
-        const newDream = {
-          id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          date, title, content, details, emotions,
-          cover: '',
-          interpretations: {},
-          studioDraft: null,
-          lastImageTaskId: '',
-          createdAt: new Date().toISOString()
-        };
-        state.data.dreams.unshift(newDream);
-        state.activeDreamId = newDream.id;
-      }
-      saveData();
-      closeModal();
-      showToast('已保存到本机梦册，日历已同步更新');
-      render();
+        saveData();
+        closeModal();
+        showToast(state.auth.user ? '已保存梦境并同步云端档案' : '已暂存到本机梦册，日历已同步');
+        render();
+      };
+
+      requireAuthOrGuestSave(title, doSave);
     };
 
     window.confirmDeleteDream = function(id) {
@@ -3338,24 +3747,31 @@
       const mood = document.getElementById('btMood').value.trim() || '平静';
       const content = document.getElementById('btContent').value.trim();
       if (!content) { showToast('请先写下此刻的想法或心情'); return null; }
-      let savedId = editId;
-      if (editId) {
-        const idx = state.data.bedtimeNotes.findIndex(x => x.id === editId);
-        if (idx !== -1) state.data.bedtimeNotes[idx] = { ...state.data.bedtimeNotes[idx], date, mood, content };
-      } else {
-        savedId = `bt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        state.data.bedtimeNotes.unshift({
-          id: savedId,
-          date, mood, content, aiReply: null, chatHistory: [], createdAt: new Date().toISOString()
-        });
-      }
-      saveData();
-      closeModal();
-      if (!silent) {
-        showToast('已记录心情并同步至日历');
-        render();
-      }
-      return savedId;
+
+      const doSave = () => {
+        let savedId = editId;
+        if (editId) {
+          const idx = state.data.bedtimeNotes.findIndex(x => x.id === editId);
+          if (idx !== -1) state.data.bedtimeNotes[idx] = { ...state.data.bedtimeNotes[idx], date, mood, content };
+        } else {
+          savedId = `bt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+          state.data.bedtimeNotes.unshift({
+            id: savedId,
+            date, mood, content, aiReply: null, chatHistory: [], createdAt: new Date().toISOString()
+          });
+        }
+        saveData();
+        closeModal();
+        if (!silent) {
+          showToast(state.auth.user ? '已保存睡前小记并同步云端' : '已暂存睡前小记并同步至日历');
+          render();
+        }
+        return savedId;
+      };
+
+      if (silent) return doSave();
+      requireAuthOrGuestSave('睡前小记', doSave);
+      return null;
     };
 
     window.startBedtimeAiChatFromEditor = function(editId) {
@@ -3800,14 +4216,17 @@
       const dreamSupplement = document.getElementById('calDreamSupp').value.trim();
       const wakeNote = document.getElementById('calWakeNote').value.trim();
 
-      if (sleepHours === '' && !bedtimeSupplement && !dreamSupplement && !wakeNote) {
-        delete state.data.dailyMeta[dStr];
-      } else {
-        state.data.dailyMeta[dStr] = { sleepHours, bedtimeSupplement, dreamSupplement, wakeNote };
-      }
-      saveData();
-      showToast(`${dStr} 档案已保存`);
-      render();
+      const doSave = () => {
+        if (sleepHours === '' && !bedtimeSupplement && !dreamSupplement && !wakeNote) {
+          delete state.data.dailyMeta[dStr];
+        } else {
+          state.data.dailyMeta[dStr] = { sleepHours, bedtimeSupplement, dreamSupplement, wakeNote };
+        }
+        saveData();
+        showToast(state.auth.user ? `${dStr} 档案已保存并同步云端` : `${dStr} 档案已暂存本机`);
+        render();
+      };
+      requireAuthOrGuestSave(`${dStr} 每日档案`, doSave);
     };
 
     window.clearDailyMeta = function(dStr) {
@@ -3835,19 +4254,32 @@
     };
 
     function renderCircleTab() {
-      const posts = state.circlePosts;
+      const allPosts = state.circlePosts;
+      const filter = state.circleFilter || 'all';
+      const posts = allPosts.filter(p => {
+        if (filter === 'all') return true;
+        return (p.postType || 'dream') === filter;
+      });
       return `
         <section class="card card-hero circle-hero">
           <button class="btn btn-ghost circle-refresh-btn" onclick="loadCirclePosts()">刷新</button>
           <h2 class="section-title" style="font-size:21px;margin-bottom:5px;">梦友圈</h2>
-          <div class="muted" style="margin-bottom:16px;">与同频的梦旅人交换月光与梦境碎片</div>
+          <div class="muted" style="margin-bottom:16px;">分享梦境碎片与睡前小记，遇见同频的夜空旅人</div>
           <div>
-            <button class="btn-record-dream" style="min-height:46px;padding:11px 28px;font-size:15.5px;" onclick="openPublishToCircle()">
+            <button class="btn-record-dream" style="min-height:46px;padding:11px 28px;font-size:15px;width:auto;" onclick="openPublishToCircle()">
               <span>✦</span>
-              <span>发布梦境帖</span>
+              <span>发布梦境 / 小记</span>
             </button>
           </div>
         </section>
+
+        <div style="display:flex;justify-content:center;margin-bottom:12px;">
+          <div class="seg-tabs">
+            <button type="button" class="seg-tab ${filter === 'all' ? 'active' : ''}" onclick="setCircleFilter('all')">全部 (${allPosts.length})</button>
+            <button type="button" class="seg-tab ${filter === 'dream' ? 'active' : ''}" onclick="setCircleFilter('dream')">☾ 梦境</button>
+            <button type="button" class="seg-tab ${filter === 'bedtime' ? 'active' : ''}" onclick="setCircleFilter('bedtime')">☁ 睡前小记</button>
+          </div>
+        </div>
 
         ${!state.circleCloud ? `
           <div class="notice-box warn">
@@ -3859,12 +4291,14 @@
           <section class="card">
             <div class="empty-state">
               <div class="empty-icon">☁️</div>
-              <div>还没有梦友发布动态，分享一场愿意公开的梦吧</div>
+              <div>还没有这类动态，发一条梦境或睡前小记吧</div>
             </div>
           </section>
         ` : posts.map(p => {
           const liked = state.likedIds.includes(p.id);
           const isAvatarImg = typeof p.authorAvatar === 'string' && p.authorAvatar.startsWith('data:image/');
+          const isBedtime = p.postType === 'bedtime';
+          const canDeletePost = isOwnEntity(p.ownerId) || String(p.id || '').startsWith('local_');
           return `
             <article class="post-card">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
@@ -3872,9 +4306,13 @@
                   ${isAvatarImg ? `<img src="${p.authorAvatar}" alt="头像" />` : escapeHtml(p.authorAvatar || '🌙')}
                 </div>
                 <div style="flex:1;min-width:0;">
-                  <div style="font-weight:600;font-size:14.5px;">${escapeHtml(p.authorName)}</div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-weight:600;font-size:14.5px;">${escapeHtml(p.authorName)}</span>
+                    <span class="badge ${isBedtime ? 'badge-ok' : ''}" style="font-size:10.5px;padding:2px 7px;">${isBedtime ? '☁ 睡前小记' : '☾ 梦境'}</span>
+                  </div>
                   <div class="muted">${escapeHtml(p.authorMotto || '在蓝白月光里记录梦')}</div>
                 </div>
+                ${canDeletePost ? `<button class="link-del-btn" onclick="confirmDeleteCirclePost('${p.id}')">删除</button>` : ''}
               </div>
               <h3 style="font-family:var(--font-serif);font-size:16px;margin:0 0 6px;">${escapeHtml(p.title)}</h3>
               <div style="font-size:14px;color:var(--ink-sub);white-space:pre-wrap;margin-bottom:8px;">${escapeHtml(p.content)}</div>
@@ -3888,7 +4326,15 @@
               </div>
               ${(p.comments || []).length ? `
                 <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(44,92,197,0.1);font-size:12.5px;color:var(--ink-sub);">
-                  ${p.comments.map(c => `<div style="margin-bottom:4px;"><strong>${escapeHtml(c.author)}：</strong>${escapeHtml(c.text)}</div>`).join('')}
+                  ${p.comments.map(c => {
+                    const canDelC = isOwnEntity(c.ownerId) || canDeletePost;
+                    return `
+                      <div class="comment-row">
+                        <div style="flex:1;min-width:0;"><strong>${escapeHtml(c.author)}：</strong>${escapeHtml(c.text)}</div>
+                        ${canDelC ? `<button class="link-del-btn" onclick="confirmDeleteCircleComment('${p.id}','${c.id}')">删除</button>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
               ` : ''}
             </article>
@@ -3897,37 +4343,73 @@
       `;
     }
 
-    window.openPublishToCircle = function(dreamId = null) {
+    window.setCircleFilter = function(f) {
+      state.circleFilter = f;
+      render();
+    };
+
+    window.openPublishToCircle = function(dreamId = null, bedtimeId = null) {
       const d = dreamId ? state.data.dreams.find(x => x.id === dreamId) : null;
+      const b = bedtimeId ? state.data.bedtimeNotes.find(x => x.id === bedtimeId) : null;
+      const initType = b ? 'bedtime' : 'dream';
+      window._circlePostType = initType;
       window._selectedCircleDreamId = d ? d.id : '';
+
+      const initTitle = d ? d.title : (b ? `${b.date} · 睡前小记` : '');
+      const initContent = d ? d.content : (b ? b.content : '');
+      const initEmotions = d ? (d.emotions || []).join(' ') : (b ? (b.mood || '平静') : '');
+
       openModal('发布到梦友圈', `
-        <div class="notice-box warn">梦册内容默认完全私密。只有当您点击下方「确认公开分享」后，本条文本才会被发布到梦友圈。</div>
-        ${!d && state.data.dreams.length ? `
-          <div class="field">
-            <label>从本机梦册一键导入（可选）</label>
-            <select onchange="fillCircleFromDream(this.value)">
-              <option value="">-- 手动填写 --</option>
-              ${state.data.dreams.map(x => `<option value="${x.id}">${escapeHtml(x.date)} · ${escapeHtml(x.title)}</option>`).join('')}
-            </select>
-          </div>
-        ` : ''}
+        <div class="notice-box warn">梦册与睡前小记默认完全私密，只有点击下方「确认公开分享」后才会发布到梦友圈，发布后可随时删除。</div>
         <div class="field">
-          <label>梦境标题 *</label>
-          <input type="text" id="cpTitle" value="${escapeHtml(d ? d.title : '')}" placeholder="给梦友看的一个标题" />
+          <label>分享类型</label>
+          <div class="chip-group">
+            <button type="button" class="chip ${initType === 'dream' ? 'active' : ''}" id="cpTypeDream" onclick="setCirclePostType('dream')">☾ 分享梦境</button>
+            <button type="button" class="chip ${initType === 'bedtime' ? 'active' : ''}" id="cpTypeBedtime" onclick="setCirclePostType('bedtime')">☁ 分享睡前小记</button>
+          </div>
+        </div>
+        <div class="field" id="cpImportDreamWrap" style="${initType === 'dream' && !d && state.data.dreams.length ? '' : 'display:none;'}">
+          <label>从我的梦册一键导入（可选）</label>
+          <select onchange="fillCircleFromDream(this.value)">
+            <option value="">-- 手动填写 --</option>
+            ${state.data.dreams.map(x => `<option value="${x.id}">${escapeHtml(x.date)} · ${escapeHtml(x.title)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" id="cpImportBedtimeWrap" style="${initType === 'bedtime' && !b && state.data.bedtimeNotes.length ? '' : 'display:none;'}">
+          <label>从睡前小记一键导入（可选）</label>
+          <select onchange="fillCircleFromBedtime(this.value)">
+            <option value="">-- 手动填写 --</option>
+            ${state.data.bedtimeNotes.map(x => `<option value="${x.id}">${escapeHtml(x.date)} · ${escapeHtml((x.content || '').slice(0, 24))}</option>`).join('')}
+          </select>
         </div>
         <div class="field">
-          <label>梦境片段 *</label>
-          <textarea id="cpContent" rows="4" placeholder="分享这段梦里最动人的画面…">${escapeHtml(d ? d.content : '')}</textarea>
+          <label>标题 *</label>
+          <input type="text" id="cpTitle" value="${escapeHtml(initTitle)}" placeholder="给梦友看的一个标题" />
+        </div>
+        <div class="field">
+          <label>分享内容 *</label>
+          <textarea id="cpContent" rows="4" placeholder="分享这段梦境画面，或睡前的此刻思绪…">${escapeHtml(initContent)}</textarea>
         </div>
         <div class="field">
           <label>情绪标签（空格分隔）</label>
-          <input type="text" id="cpEmotions" value="${escapeHtml(d ? (d.emotions || []).join(' ') : '')}" placeholder="如：宁静 奇妙" />
+          <input type="text" id="cpEmotions" value="${escapeHtml(initEmotions)}" placeholder="如：宁静 释然" />
         </div>
         <div class="btn-row">
           <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
           <button class="btn btn-primary" style="flex:2;" onclick="submitCirclePost()">确认公开分享</button>
         </div>
       `);
+    };
+
+    window.setCirclePostType = function(type) {
+      window._circlePostType = type;
+      document.getElementById('cpTypeDream')?.classList.toggle('active', type === 'dream');
+      document.getElementById('cpTypeBedtime')?.classList.toggle('active', type === 'bedtime');
+      const dw = document.getElementById('cpImportDreamWrap');
+      const bw = document.getElementById('cpImportBedtimeWrap');
+      if (dw) dw.style.display = (type === 'dream' && state.data.dreams.length) ? '' : 'none';
+      if (bw) bw.style.display = (type === 'bedtime' && state.data.bedtimeNotes.length) ? '' : 'none';
+      if (type === 'bedtime') window._selectedCircleDreamId = '';
     };
 
     window.fillCircleFromDream = function(id) {
@@ -3939,21 +4421,35 @@
       document.getElementById('cpEmotions').value = (d.emotions || []).join(' ');
     };
 
+    window.fillCircleFromBedtime = function(id) {
+      window._selectedCircleDreamId = '';
+      const b = state.data.bedtimeNotes.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('cpTitle').value = `${b.date} · 睡前小记`;
+      document.getElementById('cpContent').value = b.content || '';
+      document.getElementById('cpEmotions').value = b.mood || '平静';
+    };
+
     window.submitCirclePost = async function() {
       const title = document.getElementById('cpTitle').value.trim();
       const content = document.getElementById('cpContent').value.trim();
       const emotions = document.getElementById('cpEmotions').value.trim().split(/[\s,，、]+/).filter(Boolean).slice(0, 4);
       if (!title || !content) { showToast('标题和内容不能为空'); return; }
 
-      const coverDreamId = window._selectedCircleDreamId || '';
+      const postType = window._circlePostType === 'bedtime' ? 'bedtime' : 'dream';
+      const coverDreamId = postType === 'dream' ? (window._selectedCircleDreamId || '') : '';
       const coverDream = coverDreamId ? state.data.dreams.find(x => x.id === coverDreamId) : null;
+      const coverSrc = getDreamCoverSrc(coverDream);
+      const ownerId = getPrimaryOwnerId();
       const payload = {
         action: 'create',
+        postType,
+        ownerId,
         authorName: state.data.profile.nickname,
         authorAvatar: state.data.profile.avatar,
         authorMotto: state.data.profile.motto,
         title, content, emotions,
-        cover: (coverDream?.cover && coverDream.cover.length < 160000) ? coverDream.cover : ''
+        cover: (coverSrc && coverSrc.length < 160000) ? coverSrc : ''
       };
 
       closeModal();
@@ -3965,7 +4461,7 @@
           const data = await res.json();
           if (data.ok && Array.isArray(data.posts)) {
             state.circlePosts = data.posts;
-            showToast('已发布到云端梦友圈');
+            showToast('已发布到梦友圈');
             goTab('circle');
             return;
           }
@@ -3982,8 +4478,90 @@
       state.data.localCirclePosts.unshift(localPost);
       saveData();
       state.circlePosts.unshift(localPost);
-      showToast('已发布（当前为本机体验模式）');
+      showToast('已发布到本机梦友圈');
       goTab('circle');
+    };
+
+    window.confirmDeleteCirclePost = function(postId) {
+      openModal('删除这条帖子？', `
+        <div class="notice-box danger">删除后该帖子及评论将从梦友圈移除，且无法恢复。</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">保留</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="executeDeleteCirclePost('${postId}')">确认删除</button>
+        </div>
+      `);
+    };
+
+    window.executeDeleteCirclePost = async function(postId) {
+      closeModal();
+      if (state.circleCloud && !String(postId).startsWith('local_')) {
+        try {
+          const res = await fetch(apiUrl('/api/community'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete_post', postId, ownerIds: getMyOwnerIds() })
+          });
+          const data = await res.json().catch(() => ({ ok: false }));
+          if (res.ok && data.ok && Array.isArray(data.posts)) {
+            state.circlePosts = data.posts;
+            showToast('已删除该帖子');
+            render();
+            return;
+          }
+          showToast(data.error || '删除失败');
+          return;
+        } catch (err) {
+          showToast(`删除失败：${err.message}`);
+          return;
+        }
+      }
+      state.data.localCirclePosts = state.data.localCirclePosts.filter(p => p.id !== postId);
+      state.circlePosts = state.circlePosts.filter(p => p.id !== postId);
+      saveData();
+      showToast('已删除该帖子');
+      render();
+    };
+
+    window.confirmDeleteCircleComment = function(postId, commentId) {
+      openModal('删除这条评论？', `
+        <div class="notice-box danger">确定删除这条评论吗？</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="executeDeleteCircleComment('${postId}','${commentId}')">确认删除</button>
+        </div>
+      `);
+    };
+
+    window.executeDeleteCircleComment = async function(postId, commentId) {
+      closeModal();
+      if (state.circleCloud && !String(postId).startsWith('local_')) {
+        try {
+          const res = await fetch(apiUrl('/api/community'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete_comment', postId, commentId, ownerIds: getMyOwnerIds() })
+          });
+          const data = await res.json().catch(() => ({ ok: false }));
+          if (res.ok && data.ok && Array.isArray(data.posts)) {
+            state.circlePosts = data.posts;
+            showToast('已删除评论');
+            render();
+            return;
+          }
+          showToast(data.error || '删除评论失败');
+          return;
+        } catch (err) {
+          showToast(`删除失败：${err.message}`);
+          return;
+        }
+      }
+      const p = state.circlePosts.find(x => x.id === postId);
+      if (p && Array.isArray(p.comments)) {
+        p.comments = p.comments.filter(c => c.id !== commentId);
+        saveData();
+        showToast('已删除评论');
+        render();
+      }
     };
 
     window.toggleLikePost = async function(postId) {
@@ -4027,7 +4605,7 @@
         try {
           const res = await fetch(apiUrl('/api/community'), {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'comment', postId, author, text })
+            body: JSON.stringify({ action: 'comment', postId, ownerId: getPrimaryOwnerId(), author, text })
           });
           const data = await res.json();
           if (data.ok && Array.isArray(data.posts)) {
@@ -4041,7 +4619,7 @@
       const p = state.circlePosts.find(x => x.id === postId);
       if (p) {
         p.comments = p.comments || [];
-        p.comments.push({ id: `c_${Date.now()}`, author, text, createdAt: new Date().toISOString() });
+        p.comments.push({ id: `c_${Date.now()}`, ownerId: getPrimaryOwnerId(), author, text, createdAt: new Date().toISOString() });
         saveData();
         showToast('评论已添加');
         render();
@@ -4093,6 +4671,33 @@
               <div class="muted" style="color:rgba(235,245,255,0.84);">梦境画作</div>
             </div>
           </div>
+        </section>
+
+        <!-- 账号与手机号绑定 -->
+        <section class="card">
+          <div class="section-head" style="margin-bottom:8px;">
+            <h2 class="section-title">账号与云端档案</h2>
+            <span class="badge ${state.auth.user ? 'badge-ok' : 'badge-warn'}">${state.auth.user ? '已登录' : '游客体验'}</span>
+          </div>
+          ${state.auth.user ? `
+            <div class="notice-box ok" style="margin-bottom:10px;">
+              已绑定手机号：<strong>${escapeHtml(state.auth.user.maskedPhone)}</strong><br/>
+              你的梦册、睡前小记与月相日历会自动同步至云端专属档案。
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-soft btn-sm" style="flex:1;" onclick="syncArchiveToCloud(false)">立即同步档案</button>
+              <button class="btn btn-white btn-sm" style="flex:1;" onclick="openAccountSecurityModal()">手机号 / 密码</button>
+              <button class="btn btn-ghost btn-sm" onclick="logoutAccount()">退出</button>
+            </div>
+          ` : `
+            <div class="notice-box" style="margin-bottom:10px;">
+              当前为跳过登录的体验状态，内容仅保存在当前手机浏览器里。登录并绑定手机号后，即可安全保存并跨设备恢复你的全部梦境档案。
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAuthModal('login', false)">登录账号</button>
+              <button class="btn btn-soft btn-sm" style="flex:1;" onclick="openAuthModal('register', false)">注册并绑定手机号</button>
+            </div>
+          `}
         </section>
 
         <!-- 个人梦境印记 -->
@@ -4504,81 +5109,269 @@
       }
     };
 
-    window.generateCalendarCard = function() {
+    function drawVectorMoonPhase(ctx, cx, cy, r, phaseRatio) {
+      // phaseRatio: 0 = new moon, 0.5 = full moon
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(130, 162, 212, 0.22)';
+      ctx.fill();
+      ctx.clip();
+
+      const waxing = phaseRatio < 0.5;
+      const k = Math.cos(phaseRatio * Math.PI * 2); // 1 -> -1 -> 1
+      ctx.fillStyle = 'rgba(122, 162, 224, 0.65)';
+      ctx.beginPath();
+      if (waxing) {
+        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+        ctx.ellipse(cx, cy, Math.abs(r * k), r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+      } else {
+        ctx.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, false);
+        ctx.ellipse(cx, cy, Math.abs(r * k), r, 0, -Math.PI / 2, Math.PI / 2, k > 0);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(130, 162, 212, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    window.generateCalendarCard = async function() {
       const y = state.calYear, m = state.calMonth;
       const firstDay = new Date(y, m, 1).getDay();
       const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const monthNamesEn = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 
-      const w = 780, h = 1080;
+      // 预加载本月有封面的梦境画作（走同域安全代理，不触发跨域）
+      const dayCovers = {};
+      const loadJobs = [];
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const agg = getDayAggregate(dStr);
+        const cd = agg.dreams.find(x => Boolean(getDreamCoverSrc(x)));
+        if (cd) {
+          loadJobs.push(loadImageForCanvas(getDreamCoverSrc(cd)).then(img => { if (img) dayCovers[day] = img; }));
+        }
+      }
+      if (loadJobs.length) {
+        showToast('正在将本月梦境画作绘入月历卡片…');
+        await Promise.all(loadJobs);
+      }
+
+      const totalRows = Math.ceil((firstDay + daysInMonth) / 7);
+      const w = 820, h = totalRows >= 6 ? 1290 : 1200;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
 
-      drawDreamcoreCardBg(ctx, w, h);
+      // 1. 蓝白梦核星空月晕背景
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0b1c45');
+      bg.addColorStop(0.28, '#1e448d');
+      bg.addColorStop(0.62, '#73a6e3');
+      bg.addColorStop(0.88, '#dcecff');
+      bg.addColorStop(1, '#f4f8ff');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // 柔雾云带
+      const fog1 = ctx.createRadialGradient(160, 220, 20, 160, 220, 240);
+      fog1.addColorStop(0, 'rgba(255,255,255,0.26)');
+      fog1.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = fog1;
+      ctx.fillRect(0, 0, w, 460);
+
+      // 右上角艺术发光弯月 + 星轨虚线圈
+      const mx = w - 138, my = 128;
+      const halo = ctx.createRadialGradient(mx, my, 16, mx, my, 150);
+      halo.addColorStop(0, 'rgba(255,255,255,0.92)');
+      halo.addColorStop(0.36, 'rgba(202,228,255,0.40)');
+      halo.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(mx, my, 150, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.setLineDash([4, 7]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.36)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(mx, my, 68, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '600 34px "Songti SC", serif';
-      ctx.fillText('美梦成真 · 梦境月历', 54, 108);
-      ctx.font = '26px sans-serif';
-      ctx.fillStyle = 'rgba(235,244,255,0.92)';
-      ctx.fillText(`${y} 年 ${m + 1} 月 · ${state.data.profile.nickname}`, 54, 152);
+      ctx.beginPath(); ctx.arc(mx, my, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#183a7d';
+      ctx.beginPath(); ctx.arc(mx + 18, my - 11, 36, 0, Math.PI * 2); ctx.fill();
 
-      // 日历白雾面板
-      ctx.fillStyle = 'rgba(255,255,255,0.90)';
-      roundRect(ctx, 44, 210, w - 88, 720, 30);
+      // 星光点缀
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      [[84, 76, 2.2], [220, 118, 1.8], [390, 74, 2.6], [560, 168, 2], [mx + 56, my - 46, 2.6], [mx - 64, my + 38, 1.8]].forEach(([sx, sy, sr]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 2. 顶部诗意刊头
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(226,240,255,0.88)';
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(`${monthNamesEn[m]} · LUNAR DREAM ARCHIVE`, 56, 86);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 44px "Songti SC", Georgia, serif';
+      ctx.fillText(`${y} 年 ${m + 1} 月`, 56, 142);
+
+      ctx.fillStyle = 'rgba(236,246,255,0.92)';
+      ctx.font = '22px "Songti SC", sans-serif';
+      ctx.fillText(`美梦成真 Dream  ·  ${state.data.profile.nickname}（${state.data.profile.dreamerTitle || '弦月拾梦人'}）`, 56, 184);
+
+      // 3. 磨砂玻璃主日历画框
+      const panelTop = 224;
+      const cellGap = 10;
+      const cellH = 98;
+      const gridTop = panelTop + 132;
+      const panelH = 132 + totalRows * (cellH + cellGap) + 34;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(12, 34, 82, 0.16)';
+      ctx.shadowBlur = 32;
+      ctx.shadowOffsetY = 14;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+      roundRect(ctx, 44, panelTop, w - 88, panelH, 34);
       ctx.fill();
+      ctx.restore();
 
-      const weeks = ['日', '一', '二', '三', '四', '五', '六'];
-      const cellW = (w - 136) / 7;
-      ctx.fillStyle = '#6880a8';
-      ctx.font = '600 22px sans-serif';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
+      ctx.lineWidth = 2;
+      roundRect(ctx, 44, panelTop, w - 88, panelH, 34);
+      ctx.stroke();
+
+      // 预统计本月数据
+      let dreamCount = 0, bedCount = 0, sleepSum = 0, sleepDays = 0;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const agg = getDayAggregate(dStr);
+        if (agg.dreams.length > 0) dreamCount += agg.dreams.length;
+        else if (agg.meta.dreamSupplement) dreamCount += 1;
+        bedCount += agg.bedtimes.length;
+        if (agg.meta.sleepHours !== undefined && agg.meta.sleepHours !== '') {
+          sleepSum += Number(agg.meta.sleepHours);
+          sleepDays += 1;
+        }
+      }
+      const avgSleep = sleepDays ? `${(sleepSum / sleepDays).toFixed(1)}h` : '待记录';
+
+      // 本月统计柔蓝胶囊栏
+      ctx.fillStyle = 'rgba(224, 238, 255, 0.72)';
+      roundRect(ctx, 70, panelTop + 24, w - 140, 48, 24);
+      ctx.fill();
+      ctx.fillStyle = '#24478a';
+      ctx.font = '600 20px sans-serif';
       ctx.textAlign = 'center';
-      weeks.forEach((wk, i) => ctx.fillText(wk, 68 + i * cellW + cellW / 2, 268));
+      ctx.fillText(`✦ 拾梦 ${dreamCount} 场      ·      ☁ 睡前小记 ${bedCount} 篇      ·      ◷ 平均睡眠 ${avgSleep}`, w / 2, panelTop + 55);
 
-      let dreamCount = 0, sleepSum = 0, sleepDays = 0;
+      // 星期标题
+      const weeks = ['日', '一', '二', '三', '四', '五', '六'];
+      const gridLeft = 68;
+      const gridWidth = w - 136;
+      const cellW = (gridWidth - cellGap * 6) / 7;
+      ctx.fillStyle = '#6c84ac';
+      ctx.font = '600 20px sans-serif';
+      weeks.forEach((wk, i) => ctx.fillText(wk, gridLeft + i * (cellW + cellGap) + cellW / 2, panelTop + 110));
+
+      // 4. 绘制每一天格子（封面融入 / 柔蓝光晕 / 矢量月相）
       for (let day = 1; day <= daysInMonth; day++) {
         const idx = firstDay + day - 1;
         const col = idx % 7;
         const row = Math.floor(idx / 7);
-        const cx = 68 + col * cellW;
-        const cy = 294 + row * 94;
+        const cx = gridLeft + col * (cellW + cellGap);
+        const cy = gridTop + row * (cellH + cellGap);
 
         const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const agg = getDayAggregate(dStr);
         const hasDream = agg.dreams.length > 0 || Boolean(agg.meta.dreamSupplement);
         const hasBed = agg.bedtimes.length > 0 || Boolean(agg.meta.bedtimeSupplement);
         const hasSleep = agg.meta.sleepHours !== undefined && agg.meta.sleepHours !== '';
-        if (hasDream) dreamCount += Math.max(1, agg.dreams.length);
-        if (hasSleep) { sleepSum += Number(agg.meta.sleepHours); sleepDays++; }
+        const coverImg = dayCovers[day];
 
-        ctx.fillStyle = (hasDream || hasBed || hasSleep) ? '#e6f0ff' : '#f6f9ff';
-        roundRect(ctx, cx + 4, cy, cellW - 8, 82, 14);
-        ctx.fill();
+        if (coverImg) {
+          ctx.save();
+          roundRect(ctx, cx, cy, cellW, cellH, 16);
+          ctx.clip();
+          const sc = Math.max(cellW / coverImg.width, cellH / coverImg.height);
+          const dw = coverImg.width * sc, dh = coverImg.height * sc;
+          ctx.drawImage(coverImg, cx + (cellW - dw) / 2, cy + (cellH - dh) / 2, dw, dh);
+          const scrim = ctx.createLinearGradient(cx, cy, cx, cy + cellH);
+          scrim.addColorStop(0, 'rgba(13, 33, 78, 0.50)');
+          scrim.addColorStop(0.55, 'rgba(18, 44, 96, 0.20)');
+          scrim.addColorStop(1, 'rgba(13, 33, 78, 0.62)');
+          ctx.fillStyle = scrim;
+          ctx.fillRect(cx, cy, cellW, cellH);
+          ctx.restore();
+        } else if (hasDream) {
+          const g = ctx.createLinearGradient(cx, cy, cx, cy + cellH);
+          g.addColorStop(0, '#dbeaff');
+          g.addColorStop(1, '#bfd8fb');
+          ctx.fillStyle = g;
+          roundRect(ctx, cx, cy, cellW, cellH, 16);
+          ctx.fill();
+        } else if (hasBed || hasSleep) {
+          ctx.fillStyle = '#edf4ff';
+          roundRect(ctx, cx, cy, cellW, cellH, 16);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#f7faff';
+          roundRect(ctx, cx, cy, cellW, cellH, 16);
+          ctx.fill();
+        }
 
-        ctx.fillStyle = '#122449';
-        ctx.font = '600 24px sans-serif';
-        ctx.fillText(String(day), cx + cellW / 2, cy + 34);
+        // 日期数字
+        ctx.textAlign = 'center';
+        ctx.fillStyle = coverImg ? '#ffffff' : '#162d5c';
+        ctx.font = '700 24px sans-serif';
+        ctx.fillText(String(day), cx + cellW / 2, cy + 36);
 
-        const marks = `${hasDream ? '☾' : ''}${hasBed ? '☁' : ''}${hasSleep ? '◷' : ''}`;
-        if (marks) {
-          ctx.fillStyle = '#2c5cc5';
-          ctx.font = '18px sans-serif';
-          ctx.fillText(marks, cx + cellW / 2, cy + 66);
+        // 下半部标记或矢量月相
+        if (hasDream || hasBed || hasSleep) {
+          const lineParts = [
+            hasDream ? (agg.dreams.length > 1 ? `☾×${agg.dreams.length}` : '☾') : '',
+            hasBed ? '☁' : ''
+          ].filter(Boolean).join(' ');
+          if (lineParts) {
+            ctx.fillStyle = coverImg ? '#eef6ff' : '#2c5cc5';
+            ctx.font = '600 18px sans-serif';
+            ctx.fillText(lineParts, cx + cellW / 2, cy + (hasSleep ? 64 : 74));
+          }
+          if (hasSleep) {
+            ctx.fillStyle = coverImg ? 'rgba(236,246,255,0.92)' : '#5270a3';
+            ctx.font = '600 14px sans-serif';
+            ctx.fillText(`${agg.meta.sleepHours}h`, cx + cellW / 2, cy + 86);
+          }
+        } else {
+          const daysAge = (Date.UTC(y, m, day, 12) - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+          const ratio = (((daysAge % 29.530588) + 29.530588) % 29.530588) / 29.530588;
+          drawVectorMoonPhase(ctx, cx + cellW / 2, cy + 68, 10, ratio);
         }
       }
 
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#314b7a';
-      ctx.font = '23px sans-serif';
-      const avgSleep = sleepDays ? `${(sleepSum / sleepDays).toFixed(1)}h` : '未统计';
-      ctx.fillText(`本月梦境：${dreamCount} 场   ·   平均睡眠：${avgSleep}`, 70, 892);
+      // 5. 底部梦话签语与图例
+      const footY = panelTop + panelH + 54;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#23427d';
+      ctx.font = '600 22px "Songti SC", Georgia, serif';
+      ctx.fillText(`「 ${state.data.profile.motto || '把醒来前的一缕蓝雾留作纪念'} 」`, w / 2, footY);
 
-      ctx.fillStyle = '#536f9c';
-      ctx.font = '20px sans-serif';
-      ctx.fillText('☾ 梦境   ☁ 睡前记录   ◷ 睡眠时长   ·   本机私密生成，不会自动公开', 54, 995);
+      ctx.fillStyle = '#5c78a6';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('☾ 梦境记录   ·   ☁ 睡前小记   ·   ◯ 当日月相   ·   美梦成真 Dream', w / 2, footY + 42);
 
-      const dataUrl = canvas.toDataURL('image/png');
-      showGeneratedCardModal(`${y}年${m + 1}月 梦境日历卡片`, dataUrl, `梦境日历_${y}_${m + 1}.png`);
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        showGeneratedCardModal(`${y}年${m + 1}月 梦境月历卡片`, dataUrl, `梦境日历_${y}_${m + 1}.png`);
+      } catch {
+        showToast('生成月历卡片时遇到图片跨域限制，请重试');
+      }
     };
 
     function roundRect(ctx, x, y, w, h, r) {
@@ -4672,6 +5465,7 @@
     state.audio.timerMin = state.data.profile.defaultTimer ?? 15;
     render();
     checkHealth(true);
+    initAuthSession();
   })();
   </script>
 </body>
