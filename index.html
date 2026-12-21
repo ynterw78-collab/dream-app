@@ -308,23 +308,22 @@
     .entryActions button:disabled{opacity:.55}
 
     html{background-color:#0b1c44}
-    .bookCover{padding:0;height:290px;margin-bottom:14px;background:radial-gradient(ellipse at 76% 28%,#bfeaff8c,transparent 39%),linear-gradient(152deg,#214d85,#478cb9 54%,#a2d8ed);isolation:isolate}
-    .bookCover.dusk{background:radial-gradient(ellipse at 76% 28%,#98b9ff85,transparent 40%),linear-gradient(145deg,#192c5a,#425ea0 60%,#9eb5e8)}
-    .bookCover::before{display:none}
-    .coverSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    .coverCopy{position:absolute;left:6%;top:43px;text-align:left;text-shadow:0 2px 12px #16365955}
-    .coverCopy span{font:italic clamp(15px,4.6vw,18px) Georgia,serif;color:#d4efff;letter-spacing:.025em}
-    .coverCopy h2{margin:13px 0 0;font:600 clamp(22px,6.7vw,30px)/1.55 var(--font-serif);letter-spacing:.04em}
-    .bookCover .speakEntry{position:absolute;top:0;left:76%;transform:translateX(-50%);padding:31px 0 6px;width:42%}
-    .bookCover .moonKey{width:76px;height:76px}
-    .bookCover .moonKey:before{inset:-12px}
-    .bookCover .moonKey:after{inset:20px -26px}
-    .bookCover .speakEntry strong{font:600 16px var(--font-sans);letter-spacing:.09em;margin-top:19px;text-shadow:0 1px 5px #153b77}
-
-    .bookCover .typeEntry{position:absolute;top:187px;left:6%;color:white;padding:0 15px;border:1px solid #ffffff70;border-radius:24px;background:#153d753d}
+    .bookCover{padding:0 0 6px;margin-bottom:14px;isolation:isolate;background:#1d407c}
+    .bookCover:before{display:none}
+    .coverSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+    .bookCover h2{margin:25px 0 0;color:#fff;font:500 clamp(18px,5.2vw,23px)/30px var(--font-serif);letter-spacing:.08em;text-shadow:0 1px 8px #12346480}
+    .bookCover .journalBar{margin:0}
+    .bookCover .speakEntry{padding:43px 34px 0}
+    .bookCover .moonKey{width:82px;height:82px}
+    .bookCover .speakEntry strong{font:500 20px/30px var(--font-serif);letter-spacing:.12em;margin-top:40px}
+    .bookCover .typeEntry{color:#dfedff;font-size:13px;padding:0 18px}
+    .bookCover .moonKey:after{display:none}
+    .bookCover .moonKey i{top:-10px;right:-12px}
+    .bookCover.dusk .coverSky{filter:hue-rotate(10deg)}
+    @media(prefers-reduced-motion:no-preference){.paperFlight{animation:floatMoon 5s ease-in-out infinite alternate}}
     .coverTabs{text-align:center;margin-bottom:12px}
     .coverTabs .seg-tabs{background:#1a417456}
-    @media(max-width:350px){.coverCopy h2{font-size:21px}.bookCover .moonKey{width:70px;height:70px}}
+
 
     .retreat .guideTune{margin:7px 0;color:#fff;text-align:left;font-size:14px}
     .guideTune label[hidden]{display:none}
@@ -2982,26 +2981,25 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const morning = state.homeSection === 'dreams';
       return `
         <section class="dreamcore-sanctuary bookCover ${morning?'':'dusk'}" aria-label="梦境封面">
-          <svg class="coverSky" aria-hidden="true" viewBox="0 0 360 290" preserveAspectRatio="none">
-<defs>
- <linearGradient id="dreamSteps" x2="1" y2=".35"><stop stop-color="#315e99"/><stop offset="1" stop-color="#82c6e4"/></linearGradient>
- <linearGradient id="dreamGate" x2="0" y2="1"><stop stop-color="#f9ffff"/><stop offset="1" stop-color="#8ad7f3"/></linearGradient>
- <path id="wingDream" d="M0 0C-17-21-20-6-10-2C-16 7-4 10 0 1C5 11 16 6 10-2C21-7 16-21 0 0" fill="#e3faff"/>
-</defs>
-<g fill="none" stroke="#e3faff" opacity=".47" stroke-width=".8"><path d="M124 82 Q213 -8 385 19 M-20 259 Q48 278 185 161" /></g>
-<g fill="white"><circle cx="231" cy="286" r="1.25" opacity="0.5"/><circle cx="260" cy="97" r="0.75" opacity="0.8"/><circle cx="243" cy="95" r="0.45" opacity="0.5"/><circle cx="155" cy="72" r="0.45" opacity="0.8"/><circle cx="355" cy="21" r="1.25" opacity="0.5"/><circle cx="334" cy="80" r="0.45" opacity="0.8"/><circle cx="32" cy="30" r="0.45" opacity="0.35"/><circle cx="123" cy="15" r="1.25" opacity="0.5"/><circle cx="225" cy="100" r="0.75" opacity="0.8"/><circle cx="150" cy="255" r="0.45" opacity="0.8"/><circle cx="43" cy="234" r="1" opacity="0.5"/><circle cx="282" cy="42" r="1" opacity="0.5"/><circle cx="117" cy="262" r="1" opacity="0.35"/><circle cx="35" cy="288" r="0.45" opacity="0.5"/><circle cx="55" cy="148" r="1.25" opacity="0.35"/><circle cx="8" cy="0" r="0.75" opacity="0.35"/><circle cx="26" cy="240" r="1.25" opacity="0.8"/><circle cx="203" cy="214" r="0.45" opacity="0.8"/><circle cx="322" cy="101" r="1" opacity="0.5"/><circle cx="44" cy="159" r="1" opacity="0.35"/><circle cx="209" cy="60" r="0.75" opacity="0.35"/><circle cx="51" cy="5" r="0.45" opacity="0.5"/><circle cx="249" cy="90" r="0.75" opacity="0.5"/><circle cx="260" cy="97" r="0.75" opacity="0.5"/><circle cx="329" cy="196" r="0.45" opacity="0.5"/><circle cx="215" cy="108" r="0.45" opacity="0.5"/><circle cx="303" cy="155" r="0.45" opacity="0.35"/><circle cx="95" cy="201" r="0.45" opacity="0.35"/><circle cx="74" cy="109" r="1.25" opacity="0.5"/><circle cx="4" cy="168" r="1" opacity="0.5"/><circle cx="37" cy="38" r="0.45" opacity="0.35"/><circle cx="298" cy="124" r="0.45" opacity="0.8"/><circle cx="188" cy="190" r="1.25" opacity="0.35"/><circle cx="300" cy="247" r="0.75" opacity="0.5"/><circle cx="93" cy="78" r="1" opacity="0.35"/><circle cx="312" cy="127" r="0.75" opacity="0.35"/><circle cx="322" cy="283" r="0.75" opacity="0.8"/><circle cx="198" cy="247" r="0.45" opacity="0.5"/><circle cx="24" cy="53" r="0.45" opacity="0.35"/><circle cx="262" cy="130" r="0.75" opacity="0.8"/><circle cx="200" cy="131" r="1.25" opacity="0.8"/><circle cx="251" cy="150" r="0.75" opacity="0.8"/><circle cx="35" cy="64" r="0.75" opacity="0.5"/><circle cx="286" cy="37" r="1" opacity="0.35"/><circle cx="104" cy="8" r="0.45" opacity="0.5"/><circle cx="210" cy="228" r="0.75" opacity="0.35"/><circle cx="23" cy="90" r="1" opacity="0.5"/><circle cx="271" cy="67" r="0.45" opacity="0.5"/><circle cx="70" cy="230" r="1" opacity="0.8"/><circle cx="353" cy="267" r="0.75" opacity="0.8"/><circle cx="17" cy="9" r="1.25" opacity="0.5"/><circle cx="358" cy="159" r="0.45" opacity="0.35"/><circle cx="306" cy="38" r="1.25" opacity="0.35"/><circle cx="159" cy="163" r="0.75" opacity="0.35"/><circle cx="38" cy="231" r="1" opacity="0.8"/><circle cx="22" cy="66" r="1" opacity="0.5"/><circle cx="43" cy="242" r="0.45" opacity="0.5"/><circle cx="15" cy="255" r="0.45" opacity="0.8"/><circle cx="339" cy="195" r="1.25" opacity="0.8"/><circle cx="6" cy="36" r="0.45" opacity="0.35"/><circle cx="327" cy="59" r="1" opacity="0.5"/><circle cx="169" cy="198" r="1.25" opacity="0.5"/><circle cx="236" cy="277" r="0.45" opacity="0.8"/><circle cx="263" cy="15" r="1" opacity="0.8"/><circle cx="44" cy="246" r="0.45" opacity="0.35"/><circle cx="357" cy="57" r="1.25" opacity="0.8"/><circle cx="337" cy="248" r="1" opacity="0.35"/><circle cx="188" cy="154" r="0.75" opacity="0.8"/><circle cx="313" cy="103" r="0.75" opacity="0.5"/></g>
-<use href="#wingDream" transform="translate(175 32) rotate(-28) scale(.65)"/>
-<use href="#wingDream" transform="translate(191 18) rotate(18) scale(.32)"/>
-<use href="#wingDream" transform="translate(340 177) rotate(24) scale(.56)"/>
-<path d="M0 265 Q70 225 156 239T360 212V290H0" fill="#b4eaff" opacity=".24"/>
-<path d="M0 282 Q72 262 143 262T360 225V290H0" fill="#d7f6ff" opacity=".36"/>
-<path d="M260 210V183a15 15 0 0 1 30 0v27" fill="url(#dreamGate)" stroke="#36679c" stroke-width="5"/>
-<path d="M261 209V183a14 14 0 0 1 28 0v26" fill="none" stroke="white" stroke-width="2"/>
-<path d="M254 208H297L370 290H115Z" fill="url(#dreamSteps)"/><path d="M254.0 208.0 H297.0 l5 3 H247.0Z" fill="#dcf6ff" opacity=".84"/><path d="M246.3 214.2 H301.5 l5 3 H239.3Z" fill="#dcf6ff" opacity=".84"/><path d="M237.4 221.0 H306.8 l5 3 H230.4Z" fill="#dcf6ff" opacity=".84"/><path d="M227.2 228.2 H313.1 l5 3 H220.2Z" fill="#dcf6ff" opacity=".84"/><path d="M215.6 235.8 H320.4 l5 3 H208.6Z" fill="#dcf6ff" opacity=".84"/><path d="M202.8 244.0 H328.5 l5 3 H195.8Z" fill="#dcf6ff" opacity=".84"/><path d="M188.6 252.6 H337.6 l5 3 H181.6Z" fill="#dcf6ff" opacity=".84"/><path d="M173.2 261.8 H347.5 l5 3 H166.2Z" fill="#dcf6ff" opacity=".84"/><path d="M156.4 271.4 H358.4 l5 3 H149.4Z" fill="#dcf6ff" opacity=".84"/><path d="M138.3 281.4 H370.3 l5 3 H131.3Z" fill="#dcf6ff" opacity=".84"/></svg>
-          <div class="coverCopy">
-            <span>${morning?'Dream memory':'Good night'}</span>
-            <h2>${morning?'醒来之后，<br>梦还在这里。':'睡前，<br>放下心事。'}</h2>
-          </div>
+          <svg class="coverSky" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="mailSky" cx=".5" cy=".55" r=".66"><stop stop-color="#daefff"/><stop offset=".52" stop-color="#6897da"/><stop offset="1" stop-color="#193871"/></radialGradient>
+              <linearGradient id="mistBlue" x2="0" y2="1"><stop stop-color="#d7ecff"/><stop offset="1" stop-color="#779fda"/></linearGradient>
+              <linearGradient id="cloudShade" x2="0" y2="1"><stop stop-color="#507cb8"/><stop offset=".74" stop-color="#1d407c"/></linearGradient>
+            </defs>
+            <path fill="url(#mailSky)" d="M0 0H400V300H0Z"/>
+            <g fill="white">${Array.from({length:77},(_,i)=>`<circle cx="${(i*137)%400}" cy="${(i*i*19+i*13)%182}" r="${.45+(i%5)*.15}" opacity="${.28+(i%6)*.1}"/>`).join('')}</g>
+            <g stroke="white" stroke-width=".8" opacity=".58" fill="none">
+              <ellipse cx="200" cy="139" rx="113" ry="29" transform="rotate(-15 200 139)"/>
+              <path d="M24 177Q38 120 81 131T80 151Q54 145 112 110" stroke-dasharray="3 4"/>
+            </g>
+            <g class="paperFlight"><path fill="#fff" d="M88 105L129 93L110 122L104 111Z"/><path fill="#a8cef4" d="M104 111L129 93L103 116Z"/><path fill="#6491d2" d="M103 116L107 114L105 111Z"/></g>
+            <path fill="#fff" d="M302 78q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M135 150q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7"/>
+            <path fill="url(#mistBlue)" d="M0 150Q29 143 44 170Q87 153 108 189Q145 182 166 212H234Q238 185 270 182Q272 146 321 154Q347 112 400 126V300H0Z"/>
+            <path fill="#779dd5" d="M0 179Q52 154 80 201Q112 191 141 220L228 234Q247 197 288 206Q310 173 342 183Q365 151 400 163V300H0Z"/>
+            <path fill="url(#cloudShade)" d="M0 178Q43 170 65 211Q95 192 124 222Q163 203 201 225Q235 198 266 217Q288 184 325 199Q355 171 400 188V300H0Z"/>
+          </svg>
+          <h2>${morning?'醒来之后，梦还在这里。':'夜深了，放下今天的心事。'}</h2>
           <div class="journalBar">
             <button class="typeEntry" onclick="journalEntry(false)">${moonIcon('pen',15)}打字记录</button>
             <button class="speakEntry" onclick="journalEntry(true)" aria-label="${state.homeSection==='dreams'?'语音记梦':'语音记睡前心事'}">
