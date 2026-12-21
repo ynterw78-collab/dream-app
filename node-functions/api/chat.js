@@ -223,7 +223,8 @@ export async function onRequest(context) {
   const timer = setTimeout(() => controller.abort(), 75000);
 
   try {
-    const send = () => fetch(`${baseUrl}/chat/completions`, {
+    const endpoint = `${baseUrl}/chat/completions`;
+    const options = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -235,18 +236,21 @@ export async function onRequest(context) {
         temperature: mode === 'music_score' ? 0.6 : 0.75
       }),
       signal: controller.signal
-    });
+    };
     // Retry only connection establishment failures. Never replay a received response.
     let upstream;
     for(let attempt=0;attempt<3;attempt++){
       try{
-        upstream=await send();
+        upstream=attempt===1 && endpoint.startsWith('https://')
+          ? await freshConnection(endpoint,options)
+          : await fetch(endpoint,options);
         break;
       }catch(err){
         const code=err.cause?.code || err.code;
         const connecting=['UND_ERR_CONNECT_TIMEOUT','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ECONNREFUSED'].includes(code)
           || (code==='ETIMEDOUT' && err.cause?.syscall==='connect');
-        if(!connecting || controller.signal.aborted || attempt===2) throw err;
+        const failedTransport=mode==='tidy' && attempt===0 && err.message==='fetch failed';
+        if((!connecting && !failedTransport) || controller.signal.aborted || attempt===2) throw err;
         await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
       }
     }
@@ -339,4 +343,19 @@ export async function onRequest(context) {
     }
     return jsonResp({ ok: false, code: 'NETWORK_ERROR', error: `服务端请求大模型失败：${err.message || '网络异常'}` }, 502);
   }
+}
+
+// Fresh socket for transient connection failures, honoring the shared request timeout.
+async function freshConnection(url,options){
+  const {request}=await import('node:https');
+  return new Promise((resolve,reject)=>{
+    const req=request(url,{method:'POST',headers:options.headers,signal:options.signal,agent:false,family:4},res=>{
+      const chunks=[];
+      res.on('data',chunk=>chunks.push(chunk));
+      res.on('error',reject);
+      res.on('end',()=>resolve(new Response(Buffer.concat(chunks),{status:res.statusCode})));
+    });
+    req.on('error',reject);
+    req.end(options.body);
+  });
 }
