@@ -1,4 +1,9 @@
 {
+  "cloudFunctions": {
+    "nodejs": {
+      "maxDuration": 90
+    }
+  },
   "headers": [
     {
       "source": "/api/(.*)",
