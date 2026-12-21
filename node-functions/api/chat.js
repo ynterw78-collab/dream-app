@@ -223,7 +223,7 @@ export async function onRequest(context) {
   const timer = setTimeout(() => controller.abort(), 75000);
 
   try {
-    const upstream = await fetch(`${baseUrl}/chat/completions`, {
+    const send = () => fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -236,9 +236,22 @@ export async function onRequest(context) {
       }),
       signal: controller.signal
     });
-    clearTimeout(timer);
-
+    // Retry only connection establishment failures. Never replay a received response.
+    let upstream;
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        upstream=await send();
+        break;
+      }catch(err){
+        const code=err.cause?.code || err.code;
+        const connecting=['UND_ERR_CONNECT_TIMEOUT','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ECONNREFUSED'].includes(code)
+          || (code==='ETIMEDOUT' && err.cause?.syscall==='connect');
+        if(!connecting || controller.signal.aborted || attempt===2) throw err;
+        await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+      }
+    }
     const rawText = await upstream.text();
+    clearTimeout(timer);
     let parsedUpstream = null;
     try { parsedUpstream = JSON.parse(rawText); } catch {}
 
@@ -257,7 +270,7 @@ export async function onRequest(context) {
     }
 
     const content = parsedUpstream?.choices?.[0]?.message?.content || '';
-    if(mode==='tidy') return content.trim()?jsonResp({ok:true,reply:content.trim()}):jsonResp({ok:false},502);
+    if(mode==='tidy') return content.trim()?jsonResp({ok:true,mode,reply:content.trim()}):jsonResp({ok:false},502);
     const structured = extractJson(content);
 
     if (mode === 'interpret') {
