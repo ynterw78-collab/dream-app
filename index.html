@@ -272,14 +272,45 @@
       margin-bottom: 18px;
       letter-spacing: 0.03em;
     }
-    .sanctuary-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      width: 100%;
-      max-width: 320px;
-      margin: 0 auto;
-    }
+
+    .journalBar{display:flex;flex-direction:column;align-items:center;margin:0 auto -10px}
+    .journalBar button,.entryMic{border:0;background:none;cursor:pointer;font:500 15px var(--font-sans)}
+    .journalBar .speakEntry{order:-1;display:grid;justify-items:center;color:white;position:relative;padding:35px 24px 5px}
+    .moonKey{position:relative;display:grid;place-items:center;border-radius:50%;width:88px;height:88px;color:#204e95;background:radial-gradient(circle at 36% 25%,#fff 10%,#eff8ff 47%,#bddcff 90%);box-shadow:0 0 0 8px #e8f6ff20,0 0 52px #b6daffb5,inset 0 0 0 1.5px #ffffffd9}
+    .moonKey svg{width:36px;height:36px;stroke-width:1.55}
+    .moonKey:before,.moonKey:after{content:"";position:absolute;border-radius:50%;border:1px solid #dceeff70;inset:-17px}
+    .moonKey:after{inset:24px -41px;transform:rotate(-18deg);border-top-color:transparent;pointer-events:none}
+    .moonKey i{position:absolute;top:-8px;right:-13px;font:21px Georgia;color:white;text-shadow:0 0 12px white}
+    .speakEntry strong{font:600 22px var(--font-serif);letter-spacing:.12em;margin-top:29px;text-shadow:0 1px 8px #16315a80}
+    .voiceHint{font-size:13px;color:#fff;margin-top:6px;letter-spacing:.06em;text-shadow:0 1px 4px #122e61}
+    .journalBar .typeEntry{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;color:#14366b}
+    .speakEntry:active .moonKey{transform:scale(.95)}
+    .entryMic{display:grid;place-items:center;border-radius:50%;height:44px;width:44px;background:linear-gradient(140deg,#5789cc,#274f95);color:white}
+    .entryMic svg{width:21px;height:21px}
+    #modalBody:has(.entryMic.live) :is(.entryActions,.entryMeta,#dmTitle){display:none}
+    .entryBox:has(.entryMic.live) textarea{background:#edf5ff}
+    .entryBox:has(.entryMic.live) .entryMic.live{left:50%;transform:translateX(-50%);white-space:nowrap}
+    .entryBox:has(.entryMic.live) small{position:static;display:block;max-width:none;margin-top:6px;text-align:center}
+    .entryBox:has(.entryMic.live) small:empty{display:none}
+    .entryBox:has(.entryMic.live) .entryMic.live{bottom:10px}
+    .entryBox:has(.entryMic.live) small:not(:empty){position:absolute;bottom:64px;left:12px;right:12px;background:#edf5ff}
+    .entryBox:has(.entryMic.live) textarea{padding-bottom:106px}
+    .entryBox{position:relative;margin:6px 0}
+    .entryBox textarea{display:block;padding:16px 16px 64px;font-size:16px;line-height:1.65;border-radius:20px}
+    .entryMic{position:absolute;bottom:10px;right:10px}
+    .entryMic.live{width:auto;border-radius:26px;display:flex;align-items:center;gap:6px;padding:0 16px}
+    .entryBox small{position:absolute;bottom:17px;left:14px;max-width:calc(100% - 78px);font-size:12px;color:#496592;line-height:1.4;max-height:36px;overflow:auto}
+    .entryMic.live+small{max-width:calc(100% - 166px)}
+    .entryMeta{margin:6px 0 12px}.entryMeta summary{font-size:14px;color:#496592}
+    .entryReview{font-size:14px;white-space:pre-wrap;color:#456080;overflow-wrap:anywhere}
+    .entryReview:empty{display:none}
+    .entryActions{display:flex;gap:8px;margin-top:12px}.entryActions button{flex:1}
+    .entryActions button:disabled{opacity:.55}
+    .dreamcore-sanctuary .seg-tabs{background:#1a417456}
+    .retreat .guideTune{margin:7px 0;color:#fff;text-align:left;font-size:14px}
+    .guideTune label[hidden]{display:none}
+    .guideTune summary{color:white;text-align:center}
+    .guideTune button{display:block;margin:6px auto;padding:8px 18px;font-size:14px}
     .btn-record-dream {
       position: relative;
       display: inline-flex;
@@ -806,12 +837,7 @@ body:has(.retreat[open]){overflow:hidden}
 .retreat .o3:after{box-shadow:inset -.13em -.06em white}
 .rituals .o3{font-size:54px}
 .retreat-body .orb{flex-shrink:0}
-.library .song{display:flex;flex-direction:column;padding:12px;border-radius:18px;background:linear-gradient(140deg,hsl(var(--tone),52%,85%),#f3faff)}
-.library .song button{background:none;padding:4px;color:#17476c}
-.library .song.active{outline:2px solid #609ed6}
-.song .cover{display:block;height:65px;position:relative;overflow:hidden;border-radius:12px;margin-bottom:8px;background:radial-gradient(circle at var(--pos) 38%,#fff 0 11px,#ffffff55 12px,transparent 30px),linear-gradient(165deg,hsl(var(--tone),48%,44%),#abd8ee)}
-.cover:after{content:'';position:absolute;inset:64% -20% -80%;border-radius:50%;background:#ffffff66;transform:rotate(-9deg);box-shadow:32px 6px #76aaca}
-.song .fav{align-self:flex-end;font-size:18px}
+
 #mini{position:fixed;right:max(16px,calc(50% - 210px));bottom:calc(88px + var(--safe-bottom));z-index:35;border-radius:24px;background:#214770;color:white;padding:10px 18px;border:none;max-width:65vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
@@ -1462,6 +1488,73 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       margin-bottom: 3px;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wakeBox{display:grid;gap:15px}.wakeBox label{display:flex;align-items:center;gap:8px;line-height:1.5}.wakeBox input{width:auto}.wakeBox .btn-row[hidden]{display:none}
+.wakeBox small{display:block;text-align:center;margin-top:10px}.wakeMic.live{background:#235788;color:white}
+.dictate button:first-child{min-height:48px;min-width:128px;text-align:center}
+.nightPlayer{background:#1d407c;isolation:isolate;text-align:center;padding:12px 20px 14px;margin-bottom:14px}
+.nightPlayer:before{display:none}
+.lunarSea{position:absolute;top:0;left:0;width:100%;height:clamp(183px,53vw,245px);z-index:-1}
+.luna,.wakeLines{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ .isPlaying .luna{animation:driftLuna 6s ease-in-out infinite alternate}
+ .isPlaying .wakeLines{animation:driftLake 3s ease-in-out infinite alternate}
+ @keyframes driftLuna{to{transform:translateY(-3px)}}
+ @keyframes driftLake{to{transform:scaleX(.84);opacity:.68}}
+}
+.nightTop,.timeline,.transport,.song,.songLine,.nightTools,.sleepPick,.nightPlayer button,.nightLibrary .fav,.soundLevel summary,.compose summary,.disc{display:flex;align-items:center}
+.nightTop,.timeline{justify-content:space-between;gap:8px}
+.nightTop{font:600 17px var(--font-serif);letter-spacing:.08em;position:relative;height:40px}
+.nightTools{gap:6px}
+.nightPlayer button,.nightLibrary .song button{color:inherit;background:none;border:none;cursor:pointer;justify-content:center}
+.nightPlayer .sleepPick,.soundLevel summary{position:relative;margin:0;background:#122e643d;border:1px solid #ffffff52;border-radius:32px;height:36px;color:white;justify-content:center}
+.nightPlayer .sleepPick{overflow:hidden;gap:5px;font:400 12px var(--font-sans);letter-spacing:0;padding:0 10px;font-variant-numeric:tabular-nums}
+.sleepPick select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.soundLevel summary,.compose summary{list-style:none}
+.soundLevel summary::-webkit-details-marker,.compose summary::-webkit-details-marker{display:none}
+.soundLevel summary{width:36px}
+.soundLevel[open] input{position:absolute;right:0;top:43px;width:168px;padding:0 14px;height:44px;background:#173667eb;accent-color:white;border-radius:24px;z-index:2}
+.nightPlayer h2{font:500 23px var(--font-serif);letter-spacing:.12em;color:#fff;margin:calc(clamp(183px,53vw,245px) - 60px) 0 0;overflow-wrap:anywhere}
+.timeline{height:36px;font:12px var(--font-sans);font-variant-numeric:tabular-nums;color:#e1edff}
+.timeline #audioProgressBar{width:0;flex:1;min-width:45px;height:32px;appearance:none;-webkit-appearance:none;background:transparent;border:none;box-shadow:none;margin:0;padding:0;cursor:pointer}
+#audioProgressBar::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,white var(--played),#ffffff45 var(--played));border-radius:8px}
+#audioProgressBar::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 0 9px #c7ecff;margin-top:-4px}
+#audioProgressBar::-moz-range-track{height:3px;background:#ffffff45}
+#audioProgressBar::-moz-range-progress{background:white;height:3px}
+.continuous{justify-content:center}
+.transport{justify-content:center;gap:22px;margin:1px 0 2px}
+.transport button{width:46px;height:46px;border-radius:50%}
+.transport .mainPlay{width:54px;height:54px;background:linear-gradient(#fff,#dcebff);color:#193e79;box-shadow:0 0 0 5px #ffffff14,0 6px 18px #0a1c4733}
+.transport button:active,.rituals button:active,.songLine:active{transform:scale(.95)}
+.nightPractice,.nightLibrary{background:linear-gradient(135deg,#ffffffea,#edf5ffe0)}
+.nightPractice .section-title{font-size:17px;margin:0;letter-spacing:.08em}
+.rituals{grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+.rituals button:nth-child(n){background:none;color:#224371;flex-direction:column;font:600 14px var(--font-serif);gap:7px;padding:0;letter-spacing:.08em}
+.rituals .sigil{display:grid;place-items:center;width:48px;height:48px;border:1px solid #fff;border-radius:50%;box-shadow:0 3px 8px #2a598922,inset 0 1px 6px #ffffffa0;background:radial-gradient(circle at 35% 22%,#cbe5ff,#87ade2);color:#153d7c}
+.rituals button:nth-child(2) .sigil{background:linear-gradient(150deg,#eff5ff,#a9b8ec)}
+.rituals button:nth-child(3) .sigil{background:linear-gradient(150deg,#eaffff,#88c1de)}
+.rituals button:nth-child(4) .sigil{background:linear-gradient(150deg,#81a4dd,#385892);color:white}
+.nightLibrary .seg-tabs{display:flex;background:#dce9f9;width:100%;border:none}
+.nightLibrary .seg-tab{color:#486389;flex:1;white-space:nowrap;padding:9px 3px}
+.nightLibrary .seg-tab.active{color:#173a6b;background:white;box-shadow:0 2px 7px #24488217}
+.quietList{margin-top:6px}
+.song{border-bottom:1px solid #24558f18;gap:4px}
+.nightLibrary .song .songLine{justify-content:flex-start;flex:1;gap:12px;text-align:left;padding:11px 0;font-size:15px}
+.songLine small{display:block;color:#577090;margin-top:3px;font:12px var(--font-sans)}
+.disc{width:44px;height:44px;justify-content:center;border-radius:13px;overflow:hidden;position:relative;isolation:isolate;background:radial-gradient(circle at var(--x) 36%,white 5px,transparent 6px),linear-gradient(155deg,hsl(var(--h),58%,47%),hsl(var(--h),78%,88%))}
+.disc:before,.disc:after{content:'';position:absolute;inset:64% -24% -40%;background:#39598e99;border-radius:45%;transform:rotate(20deg);z-index:-1}
+.disc:after{background:#2e558a99;transform:rotate(-26deg)}
+.disc svg{color:white;background:#1e3c73ad;border-radius:50%;padding:4px}
+.nightLibrary .song.selected .songLine,.nightLibrary .song .fav[aria-pressed=true]{color:#19599e;font-weight:600}
+.nightLibrary .song .fav{width:44px;height:44px;color:#6682a9}
+.fav[aria-pressed=true] svg{fill:currentColor}
+.compose summary{gap:8px;color:#234b83;padding:15px 0 2px;font-size:14px}
+.compose summary svg:last-child{margin-left:auto}
+.compose[open] summary svg:last-child{transform:rotate(180deg)}
+.compose button,.compose select{margin-top:10px}
+@media(max-width:359px){.nightPlayer{padding-inline:13px}.nightTop{font-size:15px}.nightPlayer .sleepPick{padding-inline:7px}}
+.wakeBox textarea{font-size:17px}
+    .journalSearch summary{color:#17365d;text-align:right;font-size:13px;padding:3px 6px 12px}
+    .journalSearch[open] summary{padding-bottom:4px}
   </style>
 </head>
 <body>
@@ -1724,9 +1817,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         trackDesc: '毡音钢琴 · 弦乐',
         volume: 0.45,
         timerMin: 15,
-        timerEndAt: 0,
+        sleepLeft:null, seeking:false,
         elapsedSec: 0,
-        durationSec: 900,
+        durationSec:64,
         aiScore: null,
         aiDreamTitle: ''
       }
@@ -2151,6 +2244,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = htmlContent;
       document.getElementById('modalBackdrop').classList.add('open');
+      document.querySelector('.modal-sheet').scrollTop=0;
     }
 
     function closeModal() {
@@ -2214,7 +2308,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         this.activeNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch {} });
         this.activeNodes = [];
         state.audio.playing = false;
-        state.audio.timerEndAt = 0;
+        state.audio.seeking=false;
         updateMini();
         if (!silent && state.tab === 'melody') render();
       },
@@ -2245,7 +2339,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             data[i] = lastOut * 2.4;
           }
         }
+        // Smooth the noise loop at the seam.
+        const fade=Math.min(2400, Math.floor(bufferSize/10));
+        for(let k=0;k<fade;k++){
+          const t=k/fade;
+          data[bufferSize-fade+k]=data[bufferSize-fade+k]*Math.cos(t*Math.PI/2)+data[k]*Math.sin(t*Math.PI/2);
+        }
         const src = this.ctx.createBufferSource();
+        src.loopStart=fade/this.ctx.sampleRate;
         src.buffer = buffer;
         src.loop = true;
 
@@ -2287,22 +2388,19 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
         state.audio.trackKey = trackKey;
         state.audio.playing = true;
-        state.audio.durationSec = state.audio.timerMin > 0 ? state.audio.timerMin * 60 : 180;
+        state.audio.durationSec=0;
         if (!preserveElapsed) state.audio.elapsedSec = 0;
 
-        if (trackKey === 'white') {
-          state.audio.trackName = '柔和白噪声';
-          state.audio.trackDesc = '轻柔滤波白噪，隔绝外界杂音';
-          this.createNoise('white', 0.45);
-        } else if (trackKey === 'brown') {
-          state.audio.trackName = '深海低频棕噪';
+        if (trackKey === 'brown') {
+
+          state.audio.trackName='深海';
           state.audio.trackDesc = '温厚低频海浪底噪，安抚紧绷神经';
-          this.createNoise('brown', 0.65);
+          this.createNoise('brown',0.36);
         } else if (trackKey === 'rain') {
           state.audio.trackName = '月夜微雨';
           state.audio.trackDesc = '细雨落窗与轻柔低频层次声景';
-          this.createNoise('pink', 0.55);
-          this.createNoise('brown', 0.25);
+          this.createNoise('pink',0.21);
+          this.createNoise('brown',0.14);
         } else if(songKeys.includes(trackKey)){
           concert(this,songKeys.indexOf(trackKey),state.audio.elapsedSec);
 
@@ -2334,20 +2432,24 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           this.melodyInterval = setInterval(playNext, msPerBeat);
         }
 
-        // 统一进度条推进 + 定时渐弱停止
-        const remainingSec = Math.max(1, state.audio.durationSec - state.audio.elapsedSec);
-        state.audio.timerEndAt = state.audio.timerMin > 0 ? (Date.now() + remainingSec * 1000) : 0;
+        const a=state.audio;
+        if(a.timerMin&&a.sleepLeft==null)a.sleepLeft=a.timerMin*60000;
+
+
         let lastTick = Date.now();
         this.fadeInterval = setInterval(() => {
           if (!state.audio.playing) return;
           const now = Date.now();
           const delta = (now - lastTick) / 1000;
           lastTick = now;
-          state.audio.elapsedSec += delta;
+          state.audio.elapsedSec+=delta;
+          if(a.durationSec)a.elapsedSec%=a.durationSec;
+          if(a.timerMin){
+            a.sleepLeft=Math.max(0,a.sleepLeft-delta*1000);
+            const leftSec=a.sleepLeft/1000;
+            if(leftSec<=0){
+              a.sleepLeft=null;
 
-          if (state.audio.timerMin > 0) {
-            const leftSec = Math.max(0, state.audio.durationSec - state.audio.elapsedSec);
-            if (leftSec <= 0) {
               state.audio.elapsedSec = 0;
               this.stop(false);
               showToast('定时助眠已轻柔结束');
@@ -2357,30 +2459,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
               const ratio = Math.max(0.01, leftSec / 10);
               this.masterGain.gain.setTargetAtTime(state.audio.volume * ratio, this.ctx.currentTime, 0.25);
             }
-          } else if (state.audio.elapsedSec >= state.audio.durationSec) {
-            state.audio.elapsedSec = state.audio.elapsedSec % state.audio.durationSec;
           }
+
+
           updatePlayerProgressDOM();
         }, 500);
 
         render();
       }
     };
-
-    function updatePlayerProgressDOM() {
-      const bar = document.getElementById('audioProgressBar');
-      const curEl = document.getElementById('audioCurTime');
-      const durEl = document.getElementById('audioDurTime');
-      if (!bar || !curEl || !durEl) return;
-      const dur = Math.max(1, state.audio.durationSec || 180);
-      const cur = Math.min(dur, Math.max(0, state.audio.elapsedSec || 0));
-      const pct = Math.round((cur / dur) * 1000) / 10;
-      bar.max = dur;
-      bar.value = Math.floor(cur);
-      bar.style.background = `linear-gradient(90deg, #ffffff ${pct}%, rgba(255,255,255,0.26) ${pct}%)`;
-      curEl.textContent = formatCountdown(cur * 1000);
-      durEl.textContent = state.audio.timerMin > 0 ? formatCountdown(dur * 1000) : `${formatCountdown(dur * 1000)} 循环`;
-    }
 
     // 页面切后台或离开时妥善停止音频与呼吸训练
     document.addEventListener('visibilitychange', () => {
@@ -2411,6 +2498,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const [name,desc,bpm,shift,chords,theme]=scores[i], ctx=engine.ctx;
       Object.assign(state.audio,{trackName:name,trackDesc:desc});
       const unit=30/bpm, cycle=128*unit, soft=[1,3,6].includes(i);
+      state.audio.durationSec=cycle;
       const bus=ctx.createGain(), delay=ctx.createDelay(2), echo=ctx.createGain();
       delay.delayTime.value=unit*1.5; echo.gain.value=.18;
       bus.connect(engine.masterGain);bus.connect(delay).connect(echo).connect(engine.masterGain);
@@ -2450,14 +2538,86 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     }
     const rituals=['呼吸','沉思','正念','入梦'];
     const phrases=[
-      ['让呼吸自然流动'],
-      ['今天，哪个瞬间让你感到温暖？','有什么事，可以暂时放下？','给明天的自己留一句话吧'],
-      ['感受身体与床面的接触','留意此刻，空气经过鼻尖','思绪走远时，轻轻回来'],
-      ['松开眉心，让肩膀慢慢沉下去','想象月光轻轻落在身边','今晚的事情，就留到明天吧']
+      ['跟着自己的节奏，慢慢呼吸。'],
+      ['想一想，今天有没有一个瞬间，让你笑了？','那时候，你身边有什么声音？','在那个瞬间，再停留一会儿吧。'],
+      ['感觉一下，身体和床接触的地方。','留意鼻尖，那一点点凉意。','走神了也没关系。慢慢地，回到呼吸。'],
+      ['让肩膀松下来，头轻轻地，靠着枕头。','想象月光，落在你的被子上。','剩下的事，留给明天吧。晚安。']
     ];
+    function guideVoice(synth,root){
+      const picker=root.querySelector('#timbre'),sample=root.querySelector('#sampleGuide');
+      const enabled=!!(synth&&window.SpeechSynthesisUtterance);
+      const rank=v=>/natural|neural|premium|增强|优质|自然|晓晓|xiaoxiao|siri/i.test(v.name)?3:/tingting|婷婷|晓伊|xiaoyi/i.test(v.name)?2:1;
+      let voices=[],active=null;
+      function refresh(){
+        voices=(synth?.getVoices?.()||[]).filter(v=>/^(zh[-_](CN|Hans)|cmn|zh$)/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a));
+        picker.replaceChildren(new Option('自动选择',''));
+        for(const v of voices)picker.add(new Option(v.name,v.voiceURI));
+        picker.value=localStorage.getItem('dreamGuideVoice')||'';
+        if(picker.selectedIndex<0)picker.selectedIndex=0;
+        picker.parentElement.hidden=!voices.length;
+      }
+      const stop=()=>{if(active){active=null;synth.cancel()}};
+      function speak(text){
+        if(!enabled||active)return;
+        const u=new SpeechSynthesisUtterance(text);
+        const v=voices.find(v=>v.voiceURI===picker.value)||voices[0];
+        if(v)u.voice=v;
+        u.lang=v?.lang||'zh-CN';u.pitch=.97;u.rate=.88;u.volume=.49;
+        u.onend=u.onerror=()=>{if(active===u)active=null};
+        active=u;try{synth.speak(u)}catch{active=null}
+      }
+      refresh();synth?.addEventListener?.('voiceschanged',refresh);
+      picker.onchange=()=>{stop();localStorage.setItem('dreamGuideVoice',picker.value)};
+      sample.onclick=()=>{stop();speak('慢慢地，松开肩膀。让呼吸，回到自己的节奏。')};
+      root.querySelector('.guideTune').hidden=!enabled;
+      return {enabled,speak,stop,dispose(){stop();synth?.removeEventListener?.('voiceschanged',refresh)}};
+    }
     const art=(i)=>'<span class="orb o'+i+'" aria-hidden="true">'+Array.from({length:8},(_,k)=>'<i style="--k:'+k+'"></i>').join('')+'</span>';
+    function moonIcon(name,size=22){
+      const paths={
+        pen:'M15 5l4 4M4 20l4.5-1 12-12a2 2 0 0 0 0-3l-.5-.5a2 2 0 0 0-3 0L5 15.5ZM13 20h7',
+        eve:'M19 16A9 9 0 0 1 9 4a8.5 8.5 0 1 0 10 12ZM17 3v6m-3-3h6',
+        play:'M8 5l11 7-11 7Z', pause:'M8 6v12M16 6v12',
+        prev:'M5 5v14M19 5 8 12l11 7Z', next:'M19 5v14M5 5l11 7-11 7Z',
+        clock:'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+        heart:'M12 20S3 15 3 8.8C3 3 10 3 12 7c2-4 9-4 9 1.8C21 15 12 20 12 20Z',
+        volume:'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 6q6 6 0 12',
+        note:'M9 17V6l11-2v11M9 9l11-2M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
+        down:'M6 9l6 6 6-6', flower:'M12 12C-2 10 8-3 12 12 16-3 26 10 12 12 26 14 16 27 12 12 8 27-2 14 12 12',
+        moon:'M19 16A9 9 0 0 1 9 4a8.5 8.5 0 1 0 10 12Z',
+        rings:'M15 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M21 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+        star:'M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z'
+      };
+      return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="${name==='play'?'currentColor':'none'}" stroke-width="${name==='pause'?3.4:1.65}"><path d="${paths[name]}"/></svg>`;
+    }
+    function lunarScene(){
+      return `<svg class="lunarSea" viewBox="0 0 400 218" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="dawn" cx=".5" cy=".65" r=".75"><stop stop-color="#d9efff"/><stop offset=".44" stop-color="#6594d6"/><stop offset="1" stop-color="#183771"/></radialGradient>
+          <linearGradient id="tide" x2="0" y2="1"><stop stop-color="#89b6e9"/><stop offset="1" stop-color="#1d407c"/></linearGradient>
+          <radialGradient id="pearl"><stop stop-color="white"/><stop offset=".55" stop-color="#e0f6ff"/><stop offset="1" stop-color="#add5ff"/></radialGradient>
+          <radialGradient id="aura"><stop stop-color="white"/><stop offset="1" stop-color="#daefff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path fill="url(#dawn)" d="M0 0h400v170H0z"/>
+        <g fill="#fff">${Array.from({length:56},(_,i)=>`<circle cx="${(i*137)%400}" cy="${(i*i*19+i*13)%125}" r="${.45+(i%5)*.14}" opacity="${.28+(i%6)*.1}"/>`).join('')}</g>
+        <g transform="translate(200 91)">
+          <circle r="79" fill="url(#aura)"/>
+          <g stroke="#eefaff" fill="none" opacity=".52" stroke-width=".8"><circle r="48" stroke-dasharray="1 5"/><ellipse rx="93" ry="22" transform="rotate(-14)"/></g>
+          <g class="luna"><circle r="33" fill="url(#pearl)"/><path fill="white" d="M-6-32A33 33 0 1 0 32 7 29 29 0 0 1-6-32"/></g>
+          <path d="M-83 32Q-15 15 86-27" stroke="white" stroke-width=".7" opacity=".54" fill="none"/>
+          <path fill="white" d="M63-35q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M-60-12q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7"/>
+        </g>
+        <path fill="#719ed4" d="M0 115Q34 126 73 115T154 134Q175 145 226 139T310 117T400 102V167H0Z"/>
+        <path fill="#507bb6" d="M0 98Q39 105 70 127T170 151H232Q286 129 320 130T400 95V164H0Z"/>
+        <path fill="#305790" d="M0 118Q55 148 133 153H250Q327 149 400 121V158H0Z"/>
+        <path fill="url(#tide)" d="M0 154H400V218H0Z"/>
+        <g class="wakeLines" stroke="#effaff" stroke-linecap="round">${Array.from({length:23},(_,i)=>`<path opacity="${.86-i*.033}" d="M${175+i*.46+Math.sin(i*5)*14} ${155+i*2.4}h${48-1.7*i}"/>`).join('')}</g>
+        <path d="M0 157l95 2M309 158l91-2M50 170h68m155 5h69m-264 9h26" stroke="#cde6ff" opacity=".45"/>
+        <g fill="#254575"><path d="M264 168h24l-6 4h-13zM276 165v-23l-10 23z"/><path fill="#f1f9ff" d="M278 144v21h9z"/></g>
+      </svg>`;
+    }
     function sanctuary(){
-      return `<section class="card"><h2 class="section-title">正念空间</h2><div class="rituals">${rituals.map((x,i)=>`<button onclick="practice(${i})">${art(i)}${x}</button>`).join('')}</div></section>`;
+      return `<section class="card nightPractice"><h2 class="section-title">正念空间</h2><div class="rituals">${rituals.map((x,i)=>`<button onclick="practice(${i})"><span class="sigil">${moonIcon(['flower','moon','rings','star'][i],25)}</span>${x}</button>`).join('')}</div></section>`;
     }
     let currentPractice=null;
     window.practice=i=>{
@@ -2470,25 +2630,33 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       <div class="prefs">
       <label>时长<select id="mins">${[1,3,5,10,15].map(m=>'<option value="'+m+'">'+m+' 分钟</option>').join('')}</select></label>
       ${i?'':'<label>节奏<select id="pace"><option value="10">舒缓 · 吸 4 呼 6</option><option value="8">自然 · 吸 4 呼 4</option><option value="0">自由呼吸</option></select></label>'}
-      <label>配乐<select id="bg"><option value="">无音乐</option>${scores.map(([x],j)=>`<option value="${keyFor(j)}" ${j===[0,2,1,7][i]?'selected':''}>${x}</option>`).join('')}</select></label></div>
+      <label>配乐<select id="bg"><option value="">无音乐</option>${picks.map(j=>`<option value="${keyFor(j)}" ${j===[0,2,1,7][i]?'selected':''}>${scores[j][0]}</option>`).join('')}</select></label>
+      <details class="guideTune"><summary>试听与音色</summary><label>中文音色<select id="timbre"></select></label><button id="sampleGuide">试听</button></details></div>
       <div class="switches"><label><input type="checkbox" id="talk" checked> 引导语音</label><label><input type="checkbox" id="still"> 减少动态</label><label><input type="checkbox" id="words" checked> 文字</label></div>
       <button class="begin">开始</button></div>`;
       const $=s=>dlg.querySelector(s), orb=$('.orb'), msg=$('p'), btn=$('.begin'), voice=safeSpeech();
       let running=false,elapsed=0,base=0,limit=0,raf,last='',period,oldTimer;
       currentPractice=dlg;
       $('#still').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
-      $('#talk').disabled=!voice;$('#talk').checked=!!voice;
-      $('#talk').onchange=()=>{if(!$('#talk').checked)voice?.cancel();else last=''};
+      const guide=guideVoice(voice,dlg);
+      $('#talk').disabled=!guide.enabled;
+      $('#talk').checked=guide.enabled&&localStorage.getItem('dreamGuideOn')!=='off';
+      $('#talk').onchange=()=>{
+        const on=$('#talk').checked;
+        localStorage.setItem('dreamGuideOn',on?'on':'off');
+        if(!on)guide.stop();
+        else if(running)guide.speak(msg.textContent);
+      };
       $('#words').onchange=()=>msg.style.visibility=$('#words').checked?'visible':'hidden';
       msg.textContent=phrases[i][0];
       function halt(){
-        cancelAnimationFrame(raf);running=false;voice?.cancel();
-        if(oldTimer!==undefined){SoundEngine.stop(true);Object.assign(state.audio,oldTimer);state.audio.playing=false;state.audio.timerEndAt=0;oldTimer=undefined;render()}
+        cancelAnimationFrame(raf);running=false;guide.stop();
+        if(oldTimer!==undefined){SoundEngine.stop(true);Object.assign(state.audio,oldTimer);state.audio.playing=false;oldTimer=undefined;render()}
       }
-      function exit(){halt();dlg.close();dlg.remove();currentPractice=null}
+      function exit(){halt();guide.dispose();dlg.close();dlg.remove();currentPractice=null}
       $('.exit').onclick=exit;dlg.oncancel=e=>{e.preventDefault();exit()};
       function finish(){
-        halt();
+        halt();guide.dispose();
         $('.switches').remove();$('time').remove();msg.style.visibility='visible';msg.textContent='此刻，你感觉如何？';
         $('.prefs').hidden=false;
         $('.prefs').innerHTML='<textarea rows="2" maxlength="600" placeholder="写下感受，或直接保存练习"></textarea>';
@@ -2505,11 +2673,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if(limit-t<6&&state.audio.playing&&SoundEngine.masterGain)
           SoundEngine.masterGain.gain.setTargetAtTime(state.audio.volume*(limit-t)/6,SoundEngine.ctx.currentTime,.12);
         const x=t%(period||10),phase=x<4?x/4:1-(x-4)/(period-4);
-        const line=i?phrases[i][Math.floor(t/(limit/3))]:period?(x<4?'缓慢吸气':'轻轻呼气'):phrases[0][0];
+        const part=Math.min(2,Math.floor(t/(limit/3)));
+        const line=i?phrases[i][part]:period?(x<4?'缓慢吸气':'轻轻呼气'):phrases[0][0];
         if(last!==line){
           last=line;msg.textContent=line;
-          if($('#talk').checked&&voice&&window.SpeechSynthesisUtterance){
-            voice.cancel();const u=new SpeechSynthesisUtterance(line);u.lang='zh-CN';u.rate=.82;u.volume=.65;voice.speak(u);
+          if($('#talk').checked){
+            if(i||!period)guide.speak(line);
+            else if(t<period)guide.speak(x<4?'轻轻地，吸气。':'再慢慢地，呼出来。');
+            else if(t<period+4)guide.speak('接下来，跟着光，慢慢呼吸。');
           }
         }
         const still=$('#still').checked,wave=still?.6:period?(1-Math.cos(Math.PI*phase))/2:.5+.5*Math.sin(t*.55);
@@ -2521,12 +2692,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
       function pause(){
         if(!running)return;
-        elapsed=(performance.now()-base)/1000;halt();btn.textContent='继续';last='';
+        elapsed=(performance.now()-base)/1000;halt();btn.textContent='继续';
       }
       dlg.pause=pause;
       btn.onclick=()=>{
         if(running)return pause();
-        limit=Number($('#mins').value)*60;period=i?0:Number($('#pace').value);
+        guide.stop();limit=Number($('#mins').value)*60;period=i?0:Number($('#pace').value);
         $('.prefs').hidden=true;oldTimer={...state.audio};
         SoundEngine.stop(true);state.audio.timerMin=0;
         if($('#bg').value){state.audio.elapsedSec=elapsed;SoundEngine.start($('#bg').value,null,true)}
@@ -2539,7 +2710,79 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     function dictation(id){
       return `<div class="dictate"><button type="button" onclick="dictate(this,'${id}')">语音输入</button><button type="button" onclick="tidy(this,'${id}')">✧ AI 整理</button><small role="status"></small></div>`;
     }
-    window.dictate=(btn,id)=>{
+    const micIcon='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>';
+    window.journalEntry=record=>{
+      const dream=state.homeSection==='dreams';
+      if(dream)openDreamEditor();else openBedtimeEditor();
+      if(record)document.querySelector('.entryMic').click();
+      else document.getElementById(dream?'dmContent':'btContent').focus();
+    };
+    function entryField(id,existing,placeholder){
+      return `<div class="entryBox">
+        <textarea id="${id}" rows="5" aria-label="${placeholder}" placeholder="${placeholder}">${escapeHtml(existing||'')}</textarea>
+        <button class="entryMic" aria-label="开始语音输入" onclick="recordEntry(this,'${id}')">${micIcon}</button>
+        <small role="status"></small>
+      </div><div class="entryReview"></div>`;
+    }
+    window.recordEntry=(btn,id)=>{
+      if(listening){listening.stop();return}
+      const ta=document.getElementById(id), initial=!ta.value.trim();
+      if(state.audio.playing)SoundEngine.stop(true);
+      let auto=initial&&sessionStorage.getItem('journalAI')!=='off';
+      if(auto&&!sessionStorage.getItem('journalAI')){
+        auto=confirm('结束后，将转写的文字发给 AI 整理为草稿？取消则仅转写。浏览器可能通过语音服务识别声音，应用不保存录音。');
+        sessionStorage.setItem('journalAI',auto?'on':'off');
+        if(auto)sessionStorage.setItem('speechOK','1');
+      }
+      const actions=document.querySelectorAll('.entryActions button');
+      const lock=on=>actions.forEach(b=>b.disabled=on);
+      lock(true);
+      dictate(btn,id,null,()=>{lock(false);if(auto)organizeEntry(ta)});
+      if(!listening&&!ta.readOnly)lock(false);
+    };
+    async function organizeEntry(ta){
+      const text=ta.value.trim(),dream=ta.id==='dmContent',box=ta.closest('.entryBox'),status=box.querySelector('small');
+      if(!text||text.length>4000){status.textContent='已保留原文';return}
+      const panel=box.parentElement,review=panel.querySelector('.entryReview');
+      const mic=box.querySelector('button');
+      const controller=new AbortController();
+      const actions=panel.querySelectorAll('.entryActions button');
+      const lock=busy=>actions.forEach(b=>b.disabled=busy);
+      lock(true);
+      const stop=()=>{controller.abort();lock(false);mic.disabled=false;ta.readOnly=false;status.textContent='';review.replaceChildren()};
+      const skip=document.createElement('button');skip.className='btn btn-soft btn-sm';skip.textContent='保留原文';skip.onclick=stop;review.replaceChildren(skip);
+      ta.readOnly=true;mic.disabled=true;status.textContent='正在整理…';
+      const timeout=setTimeout(()=>controller.abort(),75000);
+      const valid=()=>ta.isConnected&&document.getElementById('modalBackdrop').classList.contains('open')&&ta.value.trim()===text;
+      try{
+        const r=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:dream?'dream_draft':'tidy',text}),signal:controller.signal});
+        const data=await r.json(),draft=data.draft;
+        if(!r.ok||!(dream?draft?.content:data.reply))throw Error();
+        if(!valid()||controller.signal.aborted)return;
+        ta.value=dream?draft.content:data.reply;
+        if(dream){
+          const fill=(key,value)=>{const el=document.getElementById(key);if(!el.value&&value)el.value=value};
+          fill('dmTitle',draft.title);fill('dmDetails',draft.details);
+          if(!window._editEmotions.size){
+            const emotions=draft.emotions||[];
+            panel.querySelectorAll('#emotionChips button').forEach(b=>{if(emotions.includes(b.textContent))b.click()});
+            fill('dmCustomEmotion',emotions.filter(x=>!EMOTION_PRESETS.includes(x)).join(' '));
+          }
+        }
+        review.innerHTML=`<details><summary>查看口述原文</summary><p>${escapeHtml(text)}</p><button class="btn btn-soft btn-sm">还原描述</button></details>`;
+        review.querySelector('button').onclick=()=>{ta.value=text;review.replaceChildren();status.textContent=''};
+        document.getElementById('modalTitle').textContent=dream?'确认梦境档案':'确认睡前小记';
+        const summary=panel.querySelector('.entryMeta summary');
+        if(dream){
+          const feelings=(draft.emotions||[]).join(' · ');
+          summary.textContent=[document.getElementById('dmDate').value,feelings,draft.details?'查看细节':''].filter(Boolean).join('  ·  ');
+        }
+        status.textContent='已整理，可修改';
+      }catch{
+        if(valid()&&mic.disabled){status.textContent='已保留原文';review.replaceChildren()}
+      }finally{clearTimeout(timeout);lock(false);mic.disabled=false;ta.readOnly=false}
+    }
+    window.dictate=(btn,id,complete,after)=>{
       if(listening){listening.stop();return}
       const input=document.getElementById(id),status=btn.parentElement.lastElementChild;
       if(!input||input.disabled)return;const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -2548,16 +2791,23 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if(!confirm('浏览器可能将声音发送至语音识别服务。梦册不保存录音，是否继续？'))return;
         sessionStorage.setItem('speechOK','1');
       }
-      const rec=new Speech(),start=Date.now();let heard=false;
+      let rec;try{rec=new Speech()}catch{status.textContent='请使用键盘听写';input.focus();return}
+      const start=Date.now();let heard=false;
       listening=rec;rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;
+      const entry=btn.classList.contains('entryMic');
+      if(entry)btn.setAttribute('aria-label','停止语音输入');
       btn.classList.add('live');status.textContent='';
-      const tick=()=>btn.textContent='停止 '+formatCountdown(Date.now()-start);
+      const tick=()=>btn.textContent=(entry?'说完了  ':'停止 ')+formatCountdown(Date.now()-start);
       tick();const clock=setInterval(tick,500);
       function done(){
-        clearInterval(clock);btn.textContent='语音输入';btn.classList.remove('live');
+        clearInterval(clock);btn.textContent=complete?'继续说':'语音输入';btn.classList.remove('live');
         if(listening===rec)listening=null;
+        if(entry){
+          btn.innerHTML=micIcon;btn.setAttribute('aria-label','开始语音输入');
+          btn.closest('#modalBody')?.querySelectorAll('.entryActions button').forEach(b=>b.disabled=false);
+        }
       }
-      rec.cancelInput=()=>{rec.onresult=null;rec.abort();done()};
+      rec.cancelInput=()=>{rec.onresult=rec.onend=rec.onerror=null;try{rec.abort()}finally{done()}};
       rec.onresult=e=>{
         if(!input.isConnected||listening!==rec)return;
         let temp='';
@@ -2569,8 +2819,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         status.textContent=temp;
       };
       rec.onerror=()=>{status.textContent='未能识别，请检查麦克风权限或使用键盘听写';done()};
-      rec.onend=()=>{if(listening===rec)status.textContent=heard?'':'没有听清，请重试或使用键盘听写';done()};
-      try{rec.start()}catch{done();input.focus()}
+      rec.onend=()=>{
+        const apply=listening===rec&&heard&&input.isConnected;
+        if(listening===rec)status.textContent=heard?'':'没有听清，请重试或使用键盘听写';
+        done();if(apply){complete?.();after?.()}
+      };
+      try{rec.start()}catch{done();status.textContent='请检查麦克风权限，或使用键盘听写';input.focus()}
     };
     window.tidy=async(btn,id)=>{
       const ta=document.getElementById(id),text=ta.value,status=btn.parentElement.lastElementChild;
@@ -2599,11 +2853,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     window.favorite=i=>{
       const a=favorites();localStorage.setItem(favoriteKey(),JSON.stringify(a.includes(i)?a.filter(v=>v!==i):[...a,i]));render();
     };
-    function library(){
-      return `<div class="chip-group">${['轻音乐','白噪声','收藏'].map((x,i)=>`<button class="chip ${i===shelf?'active':''}" onclick="setShelf(${i})">${x}</button>`).join('')}</div>
-      <div class="library">${scores.map(([x,d],i)=>shelf===1||shelf===2&&!favorites().includes(i)?'':`<div class="song ${state.audio.trackKey===keyFor(i)?'active':''}" style="--tone:${[205,223,192,211,235,176,249,214][i]};--pos:${25+i*7}%"><button onclick="playBuiltinTrack('${keyFor(i)}')"><span class="cover"></span>${x}<small>${d}</small></button><button class="fav" aria-label="收藏${x}" aria-pressed="${favorites().includes(i)}" onclick="favorite(${i})">${favorites().includes(i)?'♥':'♡'}</button></div>`).join('')}</div>
-      ${shelf===2&&!favorites().length?'<p class="muted">轻点 ♡ 收藏曲目</p>':''}`;
-    }
+
     function updateMini(){
       document.getElementById('mini')?.remove();
       if(state.tab==='melody'||!state.audio.playing)return;
@@ -2675,7 +2925,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           <div class="card">
             <div class="empty-state">
               <div class="empty-icon">☾</div>
-              <div>${q ? '没有找到匹配的梦境片段' : '梦册还是空白的，点击上方「记一场梦」留住第一缕蓝雾吧'}</div>
+              <div>${q ? '没有找到匹配的梦境片段' : '还没有记录的梦'}</div>
             </div>
           </div>
         `;
@@ -2713,64 +2963,26 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const greet = getDreamcoreGreeting();
       return `
         <section class="dreamcore-sanctuary" aria-label="梦境主舞台">
-          <div class="sanctuary-moon-wrap">
-            <svg class="sanctuary-moon-svg" viewBox="0 0 160 160" aria-hidden="true">
-              <defs>
-                <radialGradient id="heroMoonBody" cx="34%" cy="30%" r="68%">
-                  <stop offset="0%" stop-color="#ffffff" />
-                  <stop offset="56%" stop-color="#e5f2ff" />
-                  <stop offset="100%" stop-color="#9dc7fa" />
-                </radialGradient>
-                <radialGradient id="heroMoonHalo" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="rgba(255,255,255,0.68)" />
-                  <stop offset="48%" stop-color="rgba(196,226,255,0.28)" />
-                  <stop offset="100%" stop-color="rgba(255,255,255,0)" />
-                </radialGradient>
-              </defs>
-              <circle cx="80" cy="80" r="76" fill="url(#heroMoonHalo)" />
-              <g class="sanctuary-orbit">
-                <circle cx="80" cy="80" r="58" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1" stroke-dasharray="3 6" />
-                <circle cx="80" cy="22" r="2.6" fill="#ffffff" />
-                <circle cx="131" cy="108" r="1.8" fill="#e2f0ff" opacity="0.9" />
-                <circle cx="29" cy="106" r="1.4" fill="#ffffff" opacity="0.75" />
-              </g>
-              <circle cx="80" cy="80" r="46" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
-              <path d="M93 38A42 42 0 1 0 121 106a34.5 34.5 0 0 1-28-68Z" fill="url(#heroMoonBody)" />
-              <!-- 梦幻星芒 -->
-              <path d="M114 48 L115.6 52.4 L120 54 L115.6 55.6 L114 60 L112.4 55.6 L108 54 L112.4 52.4 Z" fill="#ffffff" opacity="0.95" />
-              <circle cx="126" cy="68" r="1.8" fill="#ffffff" opacity="0.82" />
-              <circle cx="44" cy="46" r="1.5" fill="#ffffff" opacity="0.76" />
-              <!-- 轻薄云雾带 -->
-              <ellipse cx="76" cy="122" rx="44" ry="8" fill="rgba(255,255,255,0.26)" />
-            </svg>
-          </div>
-          <div class="sanctuary-kicker">${greet.kicker}</div>
-          <h2 class="sanctuary-title">${greet.line1}<br/>${greet.line2}</h2>
-          <div class="sanctuary-actions">
-            <button class="btn-record-dream" onclick="openDreamEditor()">
-              <span>✦</span>
-              <span>记一场梦</span>
-            </button>
-            <button class="btn-bedtime-hero" onclick="openBedtimeEditor()">
-              <span>☾</span>
-              <span>聊点睡前心事</span>
-            </button>
-          </div>
-        </section>
-
-        <div class="dream-list-head" style="margin-bottom:2px;justify-content:center;">
           <div class="seg-tabs" role="tablist">
             <button type="button" class="seg-tab ${state.homeSection === 'dreams' ? 'active' : ''}" onclick="setHomeSection('dreams')">我的梦册 (${state.data.dreams.length})</button>
             <button type="button" class="seg-tab ${state.homeSection === 'bedtime' ? 'active' : ''}" onclick="setHomeSection('bedtime')">睡前小记 (${state.data.bedtimeNotes.length})</button>
           </div>
-        </div>
 
+          <div class="journalBar">
+            <button class="typeEntry" onclick="journalEntry(false)">${moonIcon('pen',15)}打字记录</button>
+            <button class="speakEntry" onclick="journalEntry(true)" aria-label="${state.homeSection==='dreams'?'语音记梦':'语音记睡前心事'}">
+              <span class="moonKey"><i aria-hidden="true">✦</i>${micIcon}</span>
+              <strong>${state.homeSection==='dreams'?'说一个梦':'说说心事'}</strong>
+              <span class="voiceHint">轻点说话 · AI 自动整理</span>
+            </button>
+          </div>
+        </section>
         ${state.homeSection === 'dreams' ? `
-          <div class="dream-search-wrap">
+          <details class="journalSearch" ${state.searchQuery?'open':''}><summary>搜索梦册</summary><div class="dream-search-wrap">
             <svg class="dream-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
             <input type="text" class="dream-search-input" placeholder="搜索梦境标题、画面关键词或情绪…" value="${escapeHtml(state.searchQuery)}" oninput="onDreamSearch(this.value)" />
           </div>
-          <div id="dreamListContainer">${renderDreamListHtml(state.searchQuery)}</div>
+          </details><div id="dreamListContainer">${renderDreamListHtml(state.searchQuery)}</div>
         ` : renderBedtimeSectionHtml()}
       `;
     }
@@ -2784,11 +2996,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const notes = [...state.data.bedtimeNotes].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
       return `
         <section class="card" style="margin-top:8px;">
-          <div class="muted" style="margin-bottom:12px;">睡前把脑海里的片段与情绪写下来，按日期自动同步到梦境日历，次日解梦可自主关联。</div>
+
           ${notes.length === 0 ? `
             <div class="empty-state" style="padding:20px 8px;">
               <div class="empty-icon">☁️</div>
-              <div style="margin-bottom:12px;">今晚睡前在想什么？写下来让大脑轻轻放手。</div>
+              <div style="margin-bottom:12px;">还没有睡前小记</div>
 
             </div>
           ` : notes.map(n => `
@@ -2984,25 +3196,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const selectedEmotions = new Set(existing ? (existing.emotions || []) : []);
       window._editEmotions = selectedEmotions;
 
-      openModal(existing ? '编辑梦境' : '记录新梦境', `
-        <div class="notice-box">本条梦境默认仅保存在当前设备本机，不会自动公开，也不会未经确认发给 AI。</div>
-        <div class="field">
-          <label>梦境日期</label>
-          <input type="date" id="dmDate" value="${escapeHtml(existing ? existing.date : (prefillDate || todayStr()))}" />
-        </div>
-        <div class="field">
-          <label>梦境标题</label>
-          <input type="text" id="dmTitle" maxlength="60" placeholder="给这场梦起个简短的名字…" value="${escapeHtml(existing ? existing.title : '')}" />
-        </div>
-        <div class="field">
-          <label>原始描述 *</label>
-          <textarea id="dmContent" rows="5" placeholder="趁刚醒来，记录看到的场景、人物、声音或转折…">${escapeHtml(existing ? existing.content : '')}</textarea>
-          ${dictation('dmContent')}
-        </div>
+      openModal(existing ? '编辑梦境' : '记一场梦', `
+        ${entryField('dmContent',existing?.content,'写下此刻的梦…')}
+        <input type="text" aria-label="梦境标题" id="dmTitle" maxlength="60" placeholder="标题（可选）" value="${escapeHtml(existing?.title||'')}" />
+        <details class="entryMeta"><summary>日期、细节与心情</summary>
+        <div class="field"><label>日期</label><input type="date" id="dmDate" value="${escapeHtml(existing?.date||prefillDate||todayStr())}"/></div>
         <div class="field">
           <label>补充细节（可选）</label>
           <textarea id="dmDetails" rows="2" placeholder="光线、颜色、气味或印象最深的小物件…">${escapeHtml(existing ? existing.details : '')}</textarea>
-          ${dictation('dmDetails')}
+
         </div>
         <div class="field">
           <label>醒来时的情绪（可多选或自定义）</label>
@@ -3013,10 +3215,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           </div>
           <input type="text" id="dmCustomEmotion" style="margin-top:8px;" placeholder="自定义情绪词（用空格分隔，可选）" value="${escapeHtml((existing?.emotions || []).filter(e => !EMOTION_PRESETS.includes(e)).join(' '))}" />
         </div>
-        <div class="btn-row" style="margin-top:14px;">
-          <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
-          <button class="btn btn-primary" style="flex:2;" onclick="saveDreamEditor('${editId || ''}')">保存到本机梦册</button>
-        </div>
+        </details>
+        <div class="entryActions"><button class="btn btn-primary" onclick="saveDreamEditor('${editId||''}')">保存到梦册</button></div>
       `);
     };
 
@@ -3151,7 +3351,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
           <div class="field">
             <label>关联睡前小记（可选）</label>
-            ${recentBedtimes.length === 0 ? `<div class="muted">暂无已保存的睡前小记，可在首页「聊点睡前心事」中记录。</div>` : `
+            ${recentBedtimes.length === 0 ? `<div class="muted">暂无已保存的睡前小记，可在首页「睡前小记」中记录。</div>` : `
               <div style="display:flex;flex-direction:column;gap:6px;">
                 ${recentBedtimes.map(b => `
                   <label style="display:flex;align-items:flex-start;gap:8px;background:rgba(255,255,255,0.68);padding:8px 10px;border-radius:10px;margin:0;cursor:pointer;font-weight:400;">
@@ -3667,112 +3867,53 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     // ==================== 4. 梦的旋律：助眠音乐与舒缓呼吸 ====================
-    function getAvailableTrackKeys() {
-      const keys = [...songKeys, 'rain', 'brown', 'white'];
-      if (state.audio.aiScore) keys.unshift('ai_dream');
-      return keys;
+    const picks=[0,1,2,7];
+    const sounds=[['rain','月夜微雨','细密雨声'],['brown','深海','低频棕噪']];
+    const fmt=sec=>formatCountdown(Math.max(0,Math.floor(sec))*1000);
+    function sleepLabel(){
+      const a=state.audio;
+      return a.timerMin?(a.sleepLeft!=null?formatCountdown(a.sleepLeft)+' 后关闭':a.timerMin+' 分钟'):'不限时';
     }
-
-    function renderMelodyTab() {
-      const au = state.audio;
-
-      const dreams = state.data.dreams;
-      const dur = Math.max(1, au.timerMin > 0 ? au.timerMin * 60 : (au.durationSec || 180));
-      const cur = Math.min(dur, Math.max(0, au.elapsedSec || 0));
-      const pct = Math.round((cur / dur) * 1000) / 10;
-
-      return `
-        <section class="card card-hero">
-          <div class="section-head" style="margin-bottom:4px;">
-            <div>
-              <h2 class="section-title">梦的旋律</h2>
-
-            </div>
-            <span class="badge badge-white">${au.playing ? '播放中' : '已暂停'}</span>
-          </div>
+    function updatePlayerProgressDOM(){
+      const a=state.audio, bar=document.getElementById('audioProgressBar'),label=document.getElementById('sleepLeft');
+      if(label)label.textContent=sleepLabel();
+      if(bar&&!bar.matches(':active')&&!a.seeking){
+        bar.value=a.elapsedSec;
+        bar.style.setProperty('--played',100*bar.value/bar.max+'%');
+        document.getElementById('audioCurTime').textContent=fmt(a.elapsedSec);
+      }
+    }
+    function getAvailableTrackKeys(){
+      const list=picks.map(keyFor).concat(sounds.map(s=>s[0]));
+      if(state.audio.aiScore)list.unshift('ai_dream');
+      return list;
+    }
+    function library(){
+      const a=state.audio, liked=favorites();
+      const rows=shelf===1?sounds:picks.filter(i=>!shelf||liked.includes(i)).map(i=>[keyFor(i),scores[i][0],scores[i][1],i]);
+      return `<div class="seg-tabs">${['轻音乐','白噪声','收藏'].map((x,i)=>`<button class="seg-tab ${shelf===i?'active':''}" onclick="setShelf(${i})">${x}</button>`).join('')}</div>
+      <div class="quietList">${rows.map(([key,x,d,i])=>{
+        const active=a.trackKey===key;
+        return `<div class="song ${active?'selected':''}"><button class="songLine" onclick="playBuiltinTrack('${key}')"><span class="disc" style="--x:${[31,65,46,0,0,0,0,74][i]||42}%;--h:${[201,226,185,0,0,0,0,216][i]|| (key==='rain'?195:229)}">${active?moonIcon(a.playing?'pause':'play',26):''}</span><span>${x}<small>${d}</small></span></button>${i==null?'':`<button class="fav" aria-label="收藏${x}" aria-pressed="${liked.includes(i)}" onclick="favorite(${i})">${moonIcon('heart',21)}</button>`}</div>`
+      }).join('')||'<p class="muted">点 ♡ 收藏喜欢的旋律</p>'}</div>`;
+    }
+    function renderMelodyTab(){
+      const a=state.audio;
+      return `<section class="dreamcore-sanctuary nightPlayer ${a.playing?'isPlaying':''}">
+        ${lunarScene()}
+        <div class="nightTop"><span>梦的旋律</span><div class="nightTools">
+          <details class="soundLevel"><summary aria-label="音量">${moonIcon('volume',18)}</summary><input aria-label="音量" type="range" min="0" max="1" step=".01" value="${a.volume}" oninput="onVolumeChange(this.value)"></details>
+          <label class="sleepPick">${moonIcon('clock',16)}<span id="sleepLeft">${sleepLabel()}</span>${moonIcon('down',13)}
+          <select aria-label="定时关闭" onchange="setAudioTimer(+this.value)">${[0,5,10,15,20,30,45,60,90].map(n=>`<option value="${n}" ${n===a.timerMin?'selected':''}>${n?n+' 分钟后关闭':'不限时'}</option>`).join('')}</select></label></div></div>
+        <h2>${escapeHtml(a.trackName)}</h2>
+        ${a.durationSec?`<div class="timeline"><span id="audioCurTime">${fmt(a.elapsedSec)}</span><input aria-label="曲目进度" id="audioProgressBar" style="--played:${100*a.elapsedSec/a.durationSec}%" type="range" min="0" max="${a.durationSec}" step=".1" value="${a.elapsedSec}" oninput="previewSeek(this.value)" onchange="seekSong(this.value)" onpointercancel="cancelSeek()" onblur="cancelSeek()"><span>${fmt(a.durationSec)}</span></div>`:'<div class="timeline continuous">∞　循环播放</div>'}
+        <div class="transport"><button aria-label="上一首" onclick="switchTrackStep(-1)">${moonIcon('prev',24)}</button><button class="mainPlay" onclick="toggleAudioPlay()" aria-label="${a.playing?'暂停':'播放'}">${moonIcon(a.playing?'pause':'play',26)}</button><button aria-label="下一首" onclick="switchTrackStep(1)">${moonIcon('next',24)}</button></div>
         </section>
         ${sanctuary()}
-        <!-- 音乐软件风格播放器 -->
-        <section class="card">
-          <div class="audio-panel">
-            <div class="player-top">
-              <div class="player-disc ${au.playing ? 'spinning' : ''}" role="button" tabindex="0" aria-label="播放或暂停" onclick="toggleAudioPlay()" onkeydown="if(event.key==='Enter')toggleAudioPlay()">☾</div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-family:var(--font-serif);font-weight:600;font-size:17px;letter-spacing:0.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(au.trackName)}</div>
-                <div class="muted" style="font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(au.trackDesc || '柔和月夜声景 · 离开页面自动停止')}</div>
-              </div>
-            </div>
-
-            <!-- 交互式进度条 -->
-            <div class="player-progress-wrap">
-              <input type="range" id="audioProgressBar" class="player-progress-bar" min="0" max="${dur}" step="1" value="${Math.floor(cur)}" style="background:linear-gradient(90deg, #ffffff ${pct}%, rgba(255,255,255,0.26) ${pct}%);" oninput="onAudioSeek(this.value)" onchange="seekSong()" aria-label="播放进度" />
-              <div class="player-time-row">
-                <span id="audioCurTime">${formatCountdown(cur * 1000)}</span>
-                <span id="audioDurTime">${au.timerMin > 0 ? formatCountdown(dur * 1000) : `${formatCountdown(dur * 1000)} 循环`}</span>
-              </div>
-            </div>
-
-            <!-- 居中播放控制键 -->
-            <div class="player-controls">
-              <button class="ctrl-icon-btn" onclick="switchTrackStep(-1)" aria-label="上一首" title="上一首">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-              </button>
-              <button class="ctrl-play-btn" onclick="toggleAudioPlay()" aria-label="${au.playing ? '暂停' : '播放'}">
-                ${au.playing
-                  ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>`
-                  : `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="margin-left:2px;"><path d="M7 5.5v13l11-6.5z"/></svg>`}
-              </button>
-              <button class="ctrl-icon-btn" onclick="switchTrackStep(1)" aria-label="下一首" title="下一首">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-              </button>
-            </div>
-
-            <div class="range-row">
-              <span style="font-size:12px;">音量</span>
-              <input type="range" min="0.05" max="1" step="0.05" value="${au.volume}" oninput="onVolumeChange(this.value)" />
-              <span id="audioVolumePct" style="font-size:12px;width:34px;text-align:right;">${Math.round(au.volume * 100)}%</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;">
-              <span style="font-size:12px;opacity:0.9;">定时渐弱：</span>
-              ${[0, 5, 15, 30, 60].map(m => `
-                <button class="btn btn-sm ${au.timerMin === m ? 'btn-white' : 'btn-ghost'}" style="${au.timerMin === m ? '' : 'color:#e6f1ff;border-color:rgba(255,255,255,0.35);'}" onclick="setAudioTimer(${m})">${m === 0 ? '不定时' : m + '分'}</button>
-              `).join('')}
-            </div>
-          </div>
-
-          ${library()}
-          <div class="chip-group" ${shelf===1?"":"style=display:none"}>
-
-            <button class="chip ${au.trackKey === 'rain' ? 'active' : ''}" onclick="playBuiltinTrack('rain')">月夜微雨</button>
-            <button class="chip ${au.trackKey === 'brown' ? 'active' : ''}" onclick="playBuiltinTrack('brown')">低频棕噪</button>
-            <button class="chip ${au.trackKey === 'white' ? 'active' : ''}" onclick="playBuiltinTrack('white')">柔和白噪声</button>
-          </div>
-
-          <div class="divider"></div>
-          <div class="section-head" style="margin-bottom:6px;">
-            <span style="font-weight:600;font-size:14px;">AI 梦境定制助眠音乐</span>
-          </div>
-
-          ${dreams.length === 0 ? `<div class="muted">请先在「梦册」记录至少一场梦境。</div>` : `
-            <div style="display:flex;gap:8px;margin-bottom:8px;">
-              <select id="aiMusicDreamSelect" style="flex:1;font-size:13.5px;">
-                ${dreams.map(d => `<option value="${d.id}">${escapeHtml(d.date)} · ${escapeHtml(d.title)}</option>`).join('')}
-              </select>
-              <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="confirmGenAiMusic()">生成梦境旋律</button>
-            </div>
-          `}
-          ${au.aiScore ? `
-            <div class="notice-box ok" style="margin-top:8px;margin-bottom:0;">
-              <strong>已生成专属曲目：</strong>${escapeHtml(au.aiScore.trackTitle)}<br/>
-              ${escapeHtml(au.aiScore.moodDescription)}
-              <div style="margin-top:8px;">
-                <button class="btn btn-white btn-sm" onclick="playAiSavedScore()">${au.playing && au.trackKey === 'ai_dream' ? '正在上方播放器演奏中' : '载入播放器演奏'}</button>
-              </div>
-            </div>
-          ` : ''}
-        </section>
-
-      `;
+        <section class="card nightLibrary">${library()}
+        <details class="compose"><summary>${moonIcon('note',18)}为我的梦谱曲${moonIcon('down',16)}</summary>
+        ${state.data.dreams.length?`<select id="aiMusicDreamSelect">${state.data.dreams.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.title)}</option>`).join('')}</select><button class="btn btn-primary btn-block" onclick="confirmGenAiMusic()">生成梦境旋律</button>`:'请先记一场梦'}
+        ${a.aiScore?'<button class="btn btn-soft btn-block" onclick="playAiSavedScore()">播放上次生成的旋律</button>':''}</details></section>`;
     }
 
     window.toggleAudioPlay = function() {
@@ -3785,30 +3926,35 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const nextKey = list[(idx + delta + list.length) % list.length];
       SoundEngine.start(nextKey, nextKey === 'ai_dream' ? state.audio.aiScore : null, false);
     };
-    window.onAudioSeek = function(val) {
-      const sec = Math.max(0, Number(val) || 0);
-      state.audio.elapsedSec = sec;
-      if (state.audio.timerMin > 0) {
-        const leftSec = Math.max(1, state.audio.durationSec - sec);
-        state.audio.timerEndAt = Date.now() + leftSec * 1000;
-      }
-      updatePlayerProgressDOM();
+    window.previewSeek=value=>{
+      state.audio.seeking=true;
+      document.getElementById('audioProgressBar').style.setProperty('--played',100*value/state.audio.durationSec+'%');
+      document.getElementById('audioCurTime').textContent=fmt(+value);
     };
-    window.seekSong=()=>{if(state.audio.playing&&songKeys.includes(state.audio.trackKey))SoundEngine.start(state.audio.trackKey,null,true)};
-    window.playBuiltinTrack = function(key) { SoundEngine.start(key, null, false); };
-    window.playAiSavedScore = function() { if (state.audio.aiScore) SoundEngine.start('ai_dream', state.audio.aiScore, false); };
+    window.cancelSeek=()=>{state.audio.seeking=false;updatePlayerProgressDOM()};
+    window.seekSong=value=>{
+      const a=state.audio;
+      a.seeking=false;a.elapsedSec=Number(value)%a.durationSec;
+      if(a.playing)SoundEngine.start(a.trackKey,null,true);
+      else updatePlayerProgressDOM();
+    };
+    window.playBuiltinTrack=key=>{
+      if(key===state.audio.trackKey)toggleAudioPlay();
+      else SoundEngine.start(key,null,false);
+    };
+    window.playAiSavedScore=()=>{if(state.audio.aiScore)playBuiltinTrack('ai_dream')};
+
     window.onVolumeChange = function(val) {
       const v = parseFloat(val);
       SoundEngine.setVolume(v);
       const pctEl = document.getElementById('audioVolumePct');
       if (pctEl) pctEl.textContent = `${Math.round(v * 100)}%`;
     };
-    window.setAudioTimer = function(min) {
-      state.audio.timerMin = min;
-      state.audio.durationSec = min > 0 ? min * 60 : 180;
-      state.audio.elapsedSec = 0;
-      if (state.audio.playing) SoundEngine.start(state.audio.trackKey, null, false);
-      else render();
+    window.setAudioTimer=min=>{
+      const a=state.audio;
+      a.timerMin=min;a.sleepLeft=min?min*60000:null;
+      if(a.playing)SoundEngine.setVolume(a.volume);
+      updatePlayerProgressDOM();
     };
 
     window.confirmGenAiMusic = function() {
@@ -3858,26 +4004,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
     window.openBedtimeEditor = function(editId = null, prefillDate = null) {
       const n = editId ? state.data.bedtimeNotes.find(x => x.id === editId) : null;
-      openModal(n ? '编辑睡前心事' : '聊点睡前心事', `
-        <div class="field">
-          <label>日期</label>
-          <input type="date" id="btDate" value="${escapeHtml(n ? n.date : (prefillDate || todayStr()))}" />
+      openModal(n?'编辑睡前小记':'睡前小记',`
+        ${entryField('btContent',n?.content,'今晚在想什么…')}
+        <details class="entryMeta"><summary>日期与心情</summary>
+          <div class="field"><label>日期</label><input type="date" id="btDate" value="${escapeHtml(n?.date||prefillDate||todayStr())}"/></div>
+          <div class="field"><label>此刻心情</label><input type="text" id="btMood" value="${escapeHtml(n?.mood||'平静')}"/></div>
+        </details>
+        <div class="entryActions">
+          <button class="btn btn-soft" onclick="startBedtimeAiChatFromEditor('${editId||''}')">和 AI 聊聊</button>
+          <button class="btn btn-primary" onclick="saveBedtimeNote('${editId||''}',false)">保存小记</button>
         </div>
-        <div class="field">
-          <label>此刻情绪</label>
-          <input type="text" id="btMood" placeholder="如：平静、有点累、期待明天" value="${escapeHtml(n ? n.mood : '平静')}" />
-        </div>
-        <div class="field">
-          <label>想记录的事情与想法</label>
-          <textarea id="btContent" rows="4" placeholder="随手写下今天发生的片段或睡前的念头…">${escapeHtml(n ? n.content : '')}</textarea>
-          ${dictation('btContent')}
-        </div>
-
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-primary" style="flex:1;" onclick="saveBedtimeNote('${editId || ''}', false)">保存小记</button>
-          <button class="btn btn-deep" style="flex:1;" onclick="startBedtimeAiChatFromEditor('${editId || ''}')">☾ 找 AI 一起聊</button>
-        </div>
-        <button class="btn btn-ghost btn-sm btn-block" onclick="closeModal()">取消</button>
       `);
     };
 
@@ -4984,7 +5120,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       state.data.profile.defaultTimer = Number(document.getElementById('pfTimer').value);
       state.data.profile.targetBedtime = (document.getElementById('pfBedtime')?.value || '').trim() || '23:00';
       state.data.profile.privacyBlur = Boolean(document.getElementById('pfPrivacyBlur')?.checked);
-      state.audio.timerMin = state.data.profile.defaultTimer;
+      setAudioTimer(state.data.profile.defaultTimer);
       saveData();
       closeModal();
       showToast('个人主页已更新');
