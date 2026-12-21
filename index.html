@@ -489,34 +489,16 @@
       letter-spacing: 0.08em;
       text-shadow: 0 1px 10px rgba(15, 35, 77, 0.22);
     }
-    .dream-search-wrap {
-      position: relative;
-      margin-bottom: 12px;
+    .dream-search-wrap{position:relative;width:100%;margin:0 auto 14px}
+    .dream-search-wrap .dream-search-input{
+      width:100%;height:44px;padding:0 16px;border-radius:24px;color:#18366a;
+      background:#f2f7ffcf;border:1px solid #ffffffa8;font:400 16px var(--font-sans);
+      box-shadow:0 5px 16px #112a5c12;
     }
-    .dream-search-icon {
-      position: absolute;
-      left: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 2;
-      width: 16px;
-      height: 16px;
-      stroke: #4c6ea6;
-      fill: none;
-      stroke-width: 2;
-      pointer-events: none;
-    }
-    .dream-search-input {
-      width: 100%;
-      padding: 11px 16px 11px 40px !important;
-      border-radius: 999px !important;
-      border: 1px solid rgba(255, 255, 255, 0.85) !important;
-      background: rgba(255, 255, 255, 0.72) !important;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 8px 22px rgba(17, 42, 92, 0.08), 0 1px 0 rgba(255,255,255,0.9) inset;
-      font-size: 14px !important;
-    }
+    .dream-search-wrap .dream-search-input:focus{background:#f5f9ff;box-shadow:0 0 0 3px #dcecff66}
+    .dream-search-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;color:#395884;font-size:14px;pointer-events:none}
+    .dream-search-hint svg{width:17px;height:17px;stroke:currentColor;stroke-width:2;fill:none}
+    .dream-search-input:focus + .dream-search-hint,.dream-search-input:not(:placeholder-shown) + .dream-search-hint{display:none}
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -1571,8 +1553,6 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 .compose button,.compose select{margin-top:10px}
 @media(max-width:359px){.nightPlayer{padding-inline:13px}.nightTop{font-size:15px}.nightPlayer .sleepPick{padding-inline:7px}}
 .wakeBox textarea{font-size:17px}
-    .journalSearch summary{color:#17365d;text-align:right;font-size:13px;padding:3px 6px 12px}
-    .journalSearch[open] summary{padding-bottom:4px}
   </style>
 </head>
 <body>
@@ -3018,11 +2998,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         </div>
 
         ${state.homeSection === 'dreams' ? `
-          <details class="journalSearch" ${state.searchQuery?'open':''}><summary>搜索梦册</summary><div class="dream-search-wrap">
-            <svg class="dream-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
-            <input type="text" class="dream-search-input" placeholder="搜索梦境标题、画面关键词或情绪…" value="${escapeHtml(state.searchQuery)}" oninput="onDreamSearch(this.value)" />
+          <div class="dream-search-wrap" role="search">
+            <input type="search" class="dream-search-input" aria-label="搜索梦册" placeholder=" " enterkeyhint="search" value="${escapeHtml(state.searchQuery)}" oninput="onDreamSearch(this.value)" />
+            <span class="dream-search-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>搜索梦册</span>
           </div>
-          </details><div id="dreamListContainer">${renderDreamListHtml(state.searchQuery)}</div>
+          <div id="dreamListContainer">${renderDreamListHtml(state.searchQuery)}</div>
         ` : renderBedtimeSectionHtml()}
       `;
     }
