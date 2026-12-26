@@ -89,6 +89,12 @@ function sanitizeUser(u) {
   };
 }
 
+function getArchiveRevision(archive) {
+  if (!archive || typeof archive !== 'object') return 0;
+  const rev = Number(archive._rev);
+  return Number.isInteger(rev) && rev >= 0 ? rev : 1;
+}
+
 async function readJson(storage, key) {
   const raw = await storage.get(key);
   if (!raw) return null;
@@ -170,14 +176,17 @@ export async function onRequest({ request, env }) {
       await storage.set(`auth/sessions/${token}.json`, JSON.stringify({ userId, createdAt: new Date().toISOString() }));
 
       // 如果注册时携带了本机初始档案，顺便写入云端
+      const nowIso = new Date().toISOString();
+      let initRevision = 0;
       if (body.initialArchive && typeof body.initialArchive === 'object') {
-        const archiveStr = JSON.stringify(body.initialArchive);
+        const archiveStr = JSON.stringify({ ...body.initialArchive, _rev: 1, syncedAt: nowIso });
         if (archiveStr.length < 2500000) {
           await storage.set(`auth/archives/${userId}.json`, archiveStr);
+          initRevision = 1;
         }
       }
 
-      return jsonResp({ ok: true, token, user: sanitizeUser(userObj) });
+      return jsonResp({ ok: true, token, user: sanitizeUser(userObj), revision: initRevision, serverTime: nowIso });
     }
 
     // 2. 手机号 + 密码登录
@@ -208,10 +217,18 @@ export async function onRequest({ request, env }) {
       }
 
       const token = randomHex(24);
-      await storage.set(`auth/sessions/${token}.json`, JSON.stringify({ userId: userObj.userId, createdAt: new Date().toISOString() }));
+      const nowIso = new Date().toISOString();
+      await storage.set(`auth/sessions/${token}.json`, JSON.stringify({ userId: userObj.userId, createdAt: nowIso }));
       const archive = await readJson(storage, `auth/archives/${userObj.userId}.json`);
 
-      return jsonResp({ ok: true, token, user: sanitizeUser(userObj), archive: archive || null });
+      return jsonResp({
+        ok: true,
+        token,
+        user: sanitizeUser(userObj),
+        archive: archive || null,
+        revision: getArchiveRevision(archive),
+        serverTime: nowIso
+      });
     }
 
     // 3. 校验会话并拉取云端档案
@@ -221,10 +238,16 @@ export async function onRequest({ request, env }) {
         return jsonResp({ ok: false, code: 'UNAUTHORIZED', error: '登录已失效，请重新登录' }, 401);
       }
       const archive = await readJson(storage, `auth/archives/${resolved.user.userId}.json`);
-      return jsonResp({ ok: true, user: sanitizeUser(resolved.user), archive: archive || null });
+      return jsonResp({
+        ok: true,
+        user: sanitizeUser(resolved.user),
+        archive: archive || null,
+        revision: getArchiveRevision(archive),
+        serverTime: new Date().toISOString()
+      });
     }
 
-    // 4. 保存云端档案
+    // 4. 保存云端档案（支持 baseRevision 乐观并发校验，防止旧端静默覆盖新端）
     if (action === 'sync_save') {
       const resolved = await resolveSession(storage, request, body);
       if (!resolved) {
@@ -234,16 +257,36 @@ export async function onRequest({ request, env }) {
       if (!archive || typeof archive !== 'object') {
         return jsonResp({ ok: false, code: 'INVALID_ARCHIVE', error: '档案数据格式不正确' }, 400);
       }
-      const raw = JSON.stringify({ ...archive, syncedAt: new Date().toISOString() });
+      const archiveKey = `auth/archives/${resolved.user.userId}.json`;
+      const current = await readJson(storage, archiveKey);
+      const currentRev = getArchiveRevision(current);
+      const nowIso = new Date().toISOString();
+
+      if (body.baseRevision !== undefined && body.baseRevision !== null) {
+        const baseRev = Number(body.baseRevision);
+        if (!Number.isInteger(baseRev) || baseRev !== currentRev) {
+          return jsonResp({
+            ok: false,
+            code: 'ARCHIVE_CONFLICT',
+            error: '云端档案已被其他设备更新，请先合并最新云端版本后再同步',
+            revision: currentRev,
+            archive: current || null,
+            serverTime: nowIso
+          }, 409);
+        }
+      }
+
+      const nextRev = currentRev + 1;
+      const raw = JSON.stringify({ ...archive, _rev: nextRev, syncedAt: nowIso });
       if (raw.length > 3500000) {
         return jsonResp({ ok: false, code: 'ARCHIVE_TOO_LARGE', error: '档案体积超出单次同步上限，请清理部分大图后重试' }, 413);
       }
-      await storage.set(`auth/archives/${resolved.user.userId}.json`, raw);
+      await storage.set(archiveKey, raw);
       if (archive.profile?.nickname && archive.profile.nickname !== resolved.user.nickname) {
         resolved.user.nickname = String(archive.profile.nickname).slice(0, 20);
         await storage.set(`auth/users/${resolved.user.userId}.json`, JSON.stringify(resolved.user));
       }
-      return jsonResp({ ok: true, syncedAt: new Date().toISOString() });
+      return jsonResp({ ok: true, revision: nextRev, syncedAt: nowIso, serverTime: nowIso });
     }
 
     // 5. 更换绑定手机号 / 修改密码

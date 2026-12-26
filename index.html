@@ -310,7 +310,10 @@
     .entryReviewCard.is-err{background:var(--danger-soft);border-color:rgba(198,62,82,0.32);color:var(--danger)}
     .entryReviewCard details{margin:6px 0}
     .entryReviewCard .btn-row{margin-top:8px;gap:6px}
-    #modalBody:has(.entryMic.live) :is(.entryActions,.entryMeta,#dmTitle,.entryTools){display:none}
+    .entryFieldErr{margin:6px 2px 2px;padding:8px 11px;border-radius:12px;background:var(--danger-soft);border:1px solid rgba(198,62,82,0.34);color:var(--danger);font-size:13px;font-weight:500;line-height:1.45}
+    .entryFieldErr[hidden]{display:none}
+    .entryBox textarea[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px rgba(198,62,82,0.14)}
+    #modalBody:has(.entryMic.live) :is(.entryActions,.entryMeta,#dmTitle,.entryTools,.entryFieldErr){display:none}
     .entryActions{display:flex;gap:8px;margin-top:12px}.entryActions button{flex:1}
     .entryActions button:disabled{opacity:.55}
 
@@ -546,11 +549,6 @@
     @keyframes panelFadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-    .privacy-blur {
-      filter: blur(4.5px);
-      user-select: none;
-      transition: filter 0.2s ease;
     }
     .card-hero {
       background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(214,232,255,0.16));
@@ -1716,34 +1714,68 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         .replace(/'/g, '&#39;');
     }
 
+    const TOMBSTONE_MAX_ENTRIES = 2000;
+    const TAB_INSTANCE_ID = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    let localWriteSeq = 0;
+
     function emptyDeleted() {
       return { dreams: {}, bedtimeNotes: {}, dailyMeta: {}, localCirclePosts: {} };
     }
 
-    function pruneDeletedMap(map, maxEntries = 500) {
-      if (!map || typeof map !== 'object') return {};
+    function emptyRestored() {
+      return { dreams: {}, bedtimeNotes: {}, dailyMeta: {}, localCirclePosts: {} };
+    }
+
+    function emptyWatermark() {
+      return { dreams: 0, bedtimeNotes: 0, dailyMeta: 0, localCirclePosts: 0 };
+    }
+
+    function pruneDeletedMapWithWatermark(map, existingWatermark = 0, maxEntries = TOMBSTONE_MAX_ENTRIES) {
+      let watermark = parseTs(existingWatermark);
+      if (!map || typeof map !== 'object') return { map: {}, watermark };
       const entries = Object.entries(map)
         .map(([k, v]) => [String(k), typeof v === 'number' && Number.isFinite(v) ? v : (Date.parse(v) || 0)])
         .filter(([k, v]) => k && v > 0);
-      if (entries.length <= maxEntries) return Object.fromEntries(entries);
+      if (entries.length <= maxEntries) return { map: Object.fromEntries(entries), watermark };
       entries.sort((a, b) => b[1] - a[1]);
-      return Object.fromEntries(entries.slice(0, maxEntries));
+      const kept = entries.slice(0, maxEntries);
+      const evicted = entries.slice(maxEntries);
+      for (const [, ts] of evicted) {
+        if (ts > watermark) watermark = ts;
+      }
+      return { map: Object.fromEntries(kept), watermark };
     }
 
-    function normalizeDeleted(raw) {
+    function normalizeDeletedWithWatermark(rawDel, rawWatermark) {
+      const src = rawDel && typeof rawDel === 'object' ? rawDel : {};
+      const wm = rawWatermark && typeof rawWatermark === 'object' ? rawWatermark : {};
+      const deleted = emptyDeleted();
+      const watermark = emptyWatermark();
+      for (const kind of ['dreams', 'bedtimeNotes', 'dailyMeta', 'localCirclePosts']) {
+        const res = pruneDeletedMapWithWatermark(src[kind], wm[kind] || 0);
+        deleted[kind] = res.map;
+        watermark[kind] = res.watermark;
+      }
+      return { deleted, watermark };
+    }
+
+    function normalizeRestored(raw) {
       const src = raw && typeof raw === 'object' ? raw : {};
-      return {
-        dreams: pruneDeletedMap(src.dreams),
-        bedtimeNotes: pruneDeletedMap(src.bedtimeNotes),
-        dailyMeta: pruneDeletedMap(src.dailyMeta),
-        localCirclePosts: pruneDeletedMap(src.localCirclePosts)
-      };
+      const out = emptyRestored();
+      for (const kind of ['dreams', 'bedtimeNotes', 'dailyMeta', 'localCirclePosts']) {
+        out[kind] = pruneDeletedMapWithWatermark(src[kind], 0, TOMBSTONE_MAX_ENTRIES).map;
+      }
+      return out;
     }
 
     let lastMutationMs = 0;
     let localWriteVersion = 0;
+    let serverClockOffsetMs = 0;
+    function currentWallMs() {
+      return Date.now() + serverClockOffsetMs;
+    }
     function nextMutationMs(minMs = 0) {
-      const n = Math.max(Date.now(), lastMutationMs + 1, minMs);
+      const n = Math.max(currentWallMs(), lastMutationMs + 1, minMs);
       lastMutationMs = n;
       return n;
     }
@@ -1768,8 +1800,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           motto: '把醒来前的一缕蓝雾留作纪念',
           defaultTimer: 15,
           defaultStyle: '蓝白梦核',
-          targetBedtime: '23:00',
-          privacyBlur: false
+          targetBedtime: '23:00'
         },
         dreams: [
           {
@@ -1791,21 +1822,29 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         dailyMeta: {}, // key: YYYY-MM-DD -> { sleepHours, bedtimeSupplement, dreamSupplement, wakeNote }
         localCirclePosts: [],
         _deleted: emptyDeleted(),
+        _deletedWatermark: emptyWatermark(),
+        _restored: emptyRestored(),
         _profileUpdatedAt: 0
       };
     }
 
     function normalizeArchiveShape(parsed) {
       const base = defaultData();
+      const mergedProfile = { ...base.profile, ...(parsed.profile || {}) };
+      // 升级迁移：彻底移除旧版「梦册隐私遮罩」字段，确保历史启用过遮罩的用户不会卡在模糊状态
+      delete mergedProfile.privacyBlur;
+      const delNorm = normalizeDeletedWithWatermark(parsed._deleted, parsed._deletedWatermark);
       return {
         ...base,
         ...parsed,
-        profile: { ...base.profile, ...(parsed.profile || {}) },
+        profile: mergedProfile,
         dreams: Array.isArray(parsed.dreams) ? parsed.dreams : [],
         bedtimeNotes: Array.isArray(parsed.bedtimeNotes) ? parsed.bedtimeNotes : [],
         dailyMeta: parsed.dailyMeta && typeof parsed.dailyMeta === 'object' ? parsed.dailyMeta : {},
         localCirclePosts: Array.isArray(parsed.localCirclePosts) ? parsed.localCirclePosts : [],
-        _deleted: normalizeDeleted(parsed._deleted),
+        _deleted: delNorm.deleted,
+        _deletedWatermark: delNorm.watermark,
+        _restored: normalizeRestored(parsed._restored),
         _profileUpdatedAt: parseTs(parsed._profileUpdatedAt)
       };
     }
@@ -1837,7 +1876,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     function entityTimestamp(item, kind) {
       if (!item || typeof item !== 'object') return 0;
       if (kind === 'dreams' && isUntouchedDefaultDream(item)) return 0;
-      return Math.max(parseTs(item.updatedAt), parseTs(item.createdAt));
+      return Math.max(parseTs(item.updatedAt), parseTs(item.createdAt), parseTs(item.restoredAt));
     }
 
     function mergeChatHistory(aList, bList) {
@@ -1854,21 +1893,41 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       return merged;
     }
 
-    function mergeDeletedMaps(aDel, bDel) {
-      const a = normalizeDeleted(aDel);
-      const b = normalizeDeleted(bDel);
-      const out = emptyDeleted();
+    function mergeDeletedMapsWithWatermark(aDel, bDel, aWm, bWm) {
+      const aNorm = normalizeDeletedWithWatermark(aDel, aWm);
+      const bNorm = normalizeDeletedWithWatermark(bDel, bWm);
+      const deleted = emptyDeleted();
+      const watermark = emptyWatermark();
       for (const kind of ['dreams', 'bedtimeNotes', 'dailyMeta', 'localCirclePosts']) {
+        const combined = {};
+        const keys = new Set([...Object.keys(aNorm.deleted[kind]), ...Object.keys(bNorm.deleted[kind])]);
+        for (const k of keys) {
+          combined[k] = Math.max(aNorm.deleted[kind][k] || 0, bNorm.deleted[kind][k] || 0);
+        }
+        const baseWm = Math.max(aNorm.watermark[kind] || 0, bNorm.watermark[kind] || 0);
+        const pruned = pruneDeletedMapWithWatermark(combined, baseWm);
+        deleted[kind] = pruned.map;
+        watermark[kind] = pruned.watermark;
+      }
+      return { deleted, watermark, aWatermark: aNorm.watermark, bWatermark: bNorm.watermark };
+    }
+
+    function mergeRestoredMaps(aRes, bRes) {
+      const a = normalizeRestored(aRes);
+      const b = normalizeRestored(bRes);
+      const out = emptyRestored();
+      for (const kind of ['dreams', 'bedtimeNotes', 'dailyMeta', 'localCirclePosts']) {
+        const combined = {};
         const keys = new Set([...Object.keys(a[kind]), ...Object.keys(b[kind])]);
         for (const k of keys) {
-          out[kind][k] = Math.max(a[kind][k] || 0, b[kind][k] || 0);
+          combined[k] = Math.max(a[kind][k] || 0, b[kind][k] || 0);
         }
-        out[kind] = pruneDeletedMap(out[kind]);
+        out[kind] = pruneDeletedMapWithWatermark(combined, 0, TOMBSTONE_MAX_ENTRIES).map;
       }
       return out;
     }
 
-    function mergeEntityList(primaryList, secondaryList, deletedMap, kind, preferPrimaryOnTie, isCloudMerge) {
+    function mergeEntityList(primaryList, secondaryList, deletedMap, restoredMap, pWatermark, sWatermark, kind, preferPrimaryOnTie, isCloudMerge) {
       const pList = Array.isArray(primaryList) ? primaryList : [];
       const sList = Array.isArray(secondaryList) ? secondaryList : [];
       const pMap = new Map();
@@ -1877,6 +1936,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       for (const item of sList) { if (item && item.id) sMap.set(item.id, item); }
 
       let primaryContributed = false;
+      let watermarkBlocked = 0;
+      const nextRestored = { ...(restoredMap || {}) };
       const seen = new Set();
       const result = [];
       const allIds = [...pMap.keys(), ...sMap.keys()];
@@ -1884,25 +1945,42 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       for (const id of allIds) {
         if (seen.has(id)) continue;
         seen.add(id);
-        // 明确删除的唯一 ID 永不复活
-        if (deletedMap && deletedMap[id] > 0) {
+        const pItem = pMap.get(id);
+        const sItem = sMap.get(id);
+        const delTs = deletedMap?.[id] || 0;
+        const resTs = Math.max(nextRestored[id] || 0, parseTs(pItem?.restoredAt), parseTs(sItem?.restoredAt));
+        if (resTs > 0) nextRestored[id] = resTs;
+
+        // 墓碑严格优先于陈旧快照；仅用户显式备份恢复（restoredAt > deletedAt）可恢复被删记录
+        if (delTs > 0 && delTs >= resTs) {
           if (sMap.has(id) && !pMap.has(id)) primaryContributed = true;
           continue;
         }
-        const pItem = pMap.get(id);
-        const sItem = sMap.get(id);
 
         if (pItem && !sItem) {
+          // 若对端发生过墓碑裁剪（sWatermark > 0），且本端该旧记录早于裁剪水位且未经显式恢复，拒绝复活以防已删项回潮
+          if (sWatermark > 0 && !(resTs > sWatermark) && entityTimestamp(pItem, kind) <= sWatermark) {
+            watermarkBlocked += 1;
+            continue;
+          }
           // 合并云端已有梦境时，不把未编辑过的本地默认示例梦境重新塞回云端
           if (isCloudMerge && kind === 'dreams' && sList.length > 0 && isUntouchedDefaultDream(pItem)) {
             continue;
           }
-          result.push(pItem);
+          const outItem = resTs > 0 ? { ...pItem, restoredAt: new Date(resTs).toISOString() } : pItem;
+          result.push(outItem);
           primaryContributed = true;
           continue;
         }
         if (!pItem && sItem) {
-          result.push(sItem);
+          // 若本端发生过墓碑裁剪（pWatermark > 0），且对端旧记录早于裁剪水位且未经显式恢复，拒绝复活
+          if (pWatermark > 0 && !(resTs > pWatermark) && entityTimestamp(sItem, kind) <= pWatermark) {
+            watermarkBlocked += 1;
+            primaryContributed = true;
+            continue;
+          }
+          const outItem = resTs > 0 ? { ...sItem, restoredAt: new Date(resTs).toISOString() } : sItem;
+          result.push(outItem);
           continue;
         }
 
@@ -1912,6 +1990,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const winner = pWins ? pItem : sItem;
         const loser = pWins ? sItem : pItem;
         let combined = { ...loser, ...winner };
+        if (resTs > 0) combined.restoredAt = new Date(resTs).toISOString();
 
         if (kind === 'dreams') {
           combined.interpretations = { ...(loser.interpretations || {}), ...(winner.interpretations || {}) };
@@ -1930,16 +2009,17 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         result.push(combined);
       }
 
-      return { list: result, primaryContributed };
+      return { list: result, restored: pruneDeletedMapWithWatermark(nextRestored, 0, TOMBSTONE_MAX_ENTRIES).map, primaryContributed, watermarkBlocked };
     }
 
-    function mergeDailyMetaMaps(primaryMeta, secondaryMeta, deletedMap, preferPrimaryOnTie) {
+    function mergeDailyMetaMaps(primaryMeta, secondaryMeta, deletedMap, pWatermark, sWatermark, preferPrimaryOnTie) {
       const pMeta = primaryMeta && typeof primaryMeta === 'object' ? primaryMeta : {};
       const sMeta = secondaryMeta && typeof secondaryMeta === 'object' ? secondaryMeta : {};
       const dates = new Set([...Object.keys(pMeta), ...Object.keys(sMeta)]);
       const out = {};
       const nextDel = { ...(deletedMap || {}) };
       let primaryContributed = false;
+      let watermarkBlocked = 0;
 
       for (const dStr of dates) {
         const pDay = pMeta[dStr];
@@ -1947,10 +2027,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const delTs = nextDel[dStr] || 0;
         const pTs = pDay ? (parseTs(pDay.updatedAt) || 1) : 0;
         const sTs = sDay ? (parseTs(sDay.updatedAt) || 1) : 0;
-        const pAlive = Boolean(pDay) && pTs > delTs;
-        const sAlive = Boolean(sDay) && sTs > delTs;
+        const pAlive = Boolean(pDay) && pTs > delTs && !(sWatermark > 0 && !sDay && pTs <= sWatermark);
+        const sAlive = Boolean(sDay) && sTs > delTs && !(pWatermark > 0 && !pDay && sTs <= pWatermark);
 
         if (!pAlive && !sAlive) {
+          if ((pDay && !sDay && sWatermark > 0 && pTs <= sWatermark) || (sDay && !pDay && pWatermark > 0 && sTs <= pWatermark)) {
+            watermarkBlocked += 1;
+          }
           if (sDay && !pDay && delTs > 0) primaryContributed = true;
           continue;
         }
@@ -1982,7 +2065,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         out[dStr] = mergedDay;
       }
 
-      return { dailyMeta: out, deletedDailyMeta: pruneDeletedMap(nextDel), primaryContributed };
+      const pruned = pruneDeletedMapWithWatermark(nextDel, Math.max(pWatermark || 0, sWatermark || 0));
+      return { dailyMeta: out, deletedDailyMeta: pruned.map, dailyWatermark: pruned.watermark, primaryContributed, watermarkBlocked };
     }
 
     function mergeArchiveData(primaryRaw, secondaryRaw, options = {}) {
@@ -1991,12 +2075,20 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const preferPrimaryOnTie = Boolean(options.preferPrimaryOnTie);
       const isCloudMerge = options.source === 'cloud';
 
-      const mergedDeleted = mergeDeletedMaps(p._deleted, s._deleted);
-      const dreamsRes = mergeEntityList(p.dreams, s.dreams, mergedDeleted.dreams, 'dreams', preferPrimaryOnTie, isCloudMerge);
-      const bedtimeRes = mergeEntityList(p.bedtimeNotes, s.bedtimeNotes, mergedDeleted.bedtimeNotes, 'bedtimeNotes', preferPrimaryOnTie, isCloudMerge);
-      const circleRes = mergeEntityList(p.localCirclePosts, s.localCirclePosts, mergedDeleted.localCirclePosts, 'localCirclePosts', preferPrimaryOnTie, isCloudMerge);
-      const dailyRes = mergeDailyMetaMaps(p.dailyMeta, s.dailyMeta, mergedDeleted.dailyMeta, preferPrimaryOnTie);
+      const delMerge = mergeDeletedMapsWithWatermark(p._deleted, s._deleted, p._deletedWatermark, s._deletedWatermark);
+      const mergedDeleted = delMerge.deleted;
+      const mergedWatermark = delMerge.watermark;
+      const mergedRestored = mergeRestoredMaps(p._restored, s._restored);
+
+      const dreamsRes = mergeEntityList(p.dreams, s.dreams, mergedDeleted.dreams, mergedRestored.dreams, delMerge.aWatermark.dreams, delMerge.bWatermark.dreams, 'dreams', preferPrimaryOnTie, isCloudMerge);
+      const bedtimeRes = mergeEntityList(p.bedtimeNotes, s.bedtimeNotes, mergedDeleted.bedtimeNotes, mergedRestored.bedtimeNotes, delMerge.aWatermark.bedtimeNotes, delMerge.bWatermark.bedtimeNotes, 'bedtimeNotes', preferPrimaryOnTie, isCloudMerge);
+      const circleRes = mergeEntityList(p.localCirclePosts, s.localCirclePosts, mergedDeleted.localCirclePosts, mergedRestored.localCirclePosts, delMerge.aWatermark.localCirclePosts, delMerge.bWatermark.localCirclePosts, 'localCirclePosts', preferPrimaryOnTie, isCloudMerge);
+      const dailyRes = mergeDailyMetaMaps(p.dailyMeta, s.dailyMeta, mergedDeleted.dailyMeta, delMerge.aWatermark.dailyMeta, delMerge.bWatermark.dailyMeta, preferPrimaryOnTie);
       mergedDeleted.dailyMeta = dailyRes.deletedDailyMeta;
+      mergedWatermark.dailyMeta = dailyRes.dailyWatermark;
+      mergedRestored.dreams = dreamsRes.restored;
+      mergedRestored.bedtimeNotes = bedtimeRes.restored;
+      mergedRestored.localCirclePosts = circleRes.restored;
 
       const pProfTs = parseTs(p._profileUpdatedAt);
       const sProfTs = parseTs(s._profileUpdatedAt);
@@ -2004,12 +2096,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const mergedProfile = pProfWins
         ? { ...defaultData().profile, ...s.profile, ...p.profile }
         : { ...defaultData().profile, ...p.profile, ...s.profile };
+      delete mergedProfile.privacyBlur;
 
       if (options.user?.nickname && !s.profile?.nickname && !pProfTs) {
         mergedProfile.nickname = options.user.nickname;
       }
 
-      const deletedChanged = JSON.stringify(mergedDeleted) !== JSON.stringify(s._deleted);
+      const deletedChanged = JSON.stringify(mergedDeleted) !== JSON.stringify(s._deleted)
+        || JSON.stringify(mergedWatermark) !== JSON.stringify(s._deletedWatermark)
+        || JSON.stringify(mergedRestored) !== JSON.stringify(s._restored);
       const localContributed = Boolean(
         dreamsRes.primaryContributed
         || bedtimeRes.primaryContributed
@@ -2018,6 +2113,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         || (pProfWins && pProfTs > sProfTs)
         || deletedChanged
       );
+      const watermarkBlockedCount = dreamsRes.watermarkBlocked + bedtimeRes.watermarkBlocked + circleRes.watermarkBlocked + dailyRes.watermarkBlocked;
 
       return {
         merged: {
@@ -2030,9 +2126,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           dailyMeta: dailyRes.dailyMeta,
           localCirclePosts: circleRes.list,
           _deleted: mergedDeleted,
+          _deletedWatermark: mergedWatermark,
+          _restored: mergedRestored,
           _profileUpdatedAt: Math.max(pProfTs, sProfTs)
         },
-        localContributed
+        localContributed,
+        watermarkBlockedCount
       };
     }
 
@@ -2044,7 +2143,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if (!state.data._deleted[kind] || typeof state.data._deleted[kind] !== 'object') {
         state.data._deleted[kind] = {};
       }
-      state.data._deleted[kind][id] = nextMutationMs();
+      const existingDel = parseTs(state.data._deleted[kind][id]);
+      const existingRes = parseTs(state.data._restored?.[kind]?.[id]);
+      const ts = nextMutationMs(Math.max(existingDel, existingRes) + 1);
+      state.data._deleted[kind][id] = ts;
+      const pruned = pruneDeletedMapWithWatermark(state.data._deleted[kind], state.data._deletedWatermark?.[kind] || 0);
+      state.data._deleted[kind] = pruned.map;
+      if (!state.data._deletedWatermark || typeof state.data._deletedWatermark !== 'object') {
+        state.data._deletedWatermark = emptyWatermark();
+      }
+      state.data._deletedWatermark[kind] = pruned.watermark;
     }
 
     let state = {
@@ -2067,6 +2175,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       circlePosts: [],
       circleCloud: false,
       circleLoaded: false,
+      circleLoading: false,
+      circleError: '',
       circleFilter: 'all', // 'all' | 'dream' | 'bedtime'
       likedIds: JSON.parse(localStorage.getItem(LIKED_KEY) || '[]'),
       clientId: getOrCreateClientId(),
@@ -2075,6 +2185,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         user: null,
         checked: false,
         syncedAt: '',
+        cloudRevision: null,
+        syncConflictMsg: '',
+        clockSkewNotice: '',
         guestLocalConfirmed: false
       },
       // 生图运行时状态
@@ -2109,24 +2222,85 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     let syncDebounceTimer = null;
+    let inProcessWriteQueue = Promise.resolve();
+
+    function withArchiveWriteLock(fn) {
+      if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
+        try {
+          return navigator.locks.request('moondream_archive_write_v1', async () => await fn());
+        } catch {}
+      }
+      const run = inProcessWriteQueue.then(() => fn(), () => fn());
+      inProcessWriteQueue = run.then(() => {}, () => {});
+      return run;
+    }
+
+    function updateServerClockOffset(serverTimeIso) {
+      const serverMs = parseTs(serverTimeIso);
+      if (!serverMs) return;
+      const diff = serverMs - Date.now();
+      if (Math.abs(diff) > 60000) {
+        serverClockOffsetMs = diff;
+        if (Math.abs(diff) > 300000) {
+          state.auth.clockSkewNotice = '检测到本机系统时间与云端存在明显偏差，同步时间戳已按服务端时间自动校准。';
+        }
+      } else {
+        serverClockOffsetMs = 0;
+        state.auth.clockSkewNotice = '';
+      }
+    }
+
     function saveData(opts = {}) {
       localWriteVersion += 1;
-      if (!opts.replace) {
-        const diskData = readRawLocalStorageData();
-        if (diskData) {
-          state.data = mergeArchiveData(state.data, diskData, {
-            preferPrimaryOnTie: true,
-            source: 'local-storage'
-          }).merged;
+      let persisted = false;
+      let verified = false;
+      let watermarkBlockedTotal = 0;
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (!opts.replace || attempt > 0) {
+          const diskData = readRawLocalStorageData();
+          if (diskData) {
+            const res = mergeArchiveData(state.data, diskData, {
+              preferPrimaryOnTie: true,
+              source: 'local-storage'
+            });
+            state.data = res.merged;
+            watermarkBlockedTotal += res.watermarkBlockedCount || 0;
+          }
+        }
+        const expectedNonce = `${TAB_INSTANCE_ID}:${++localWriteSeq}:${nextMutationMs()}`;
+        state.data._writeNonce = expectedNonce;
+        try {
+          StorageAdapter.set(STORAGE_KEY, JSON.stringify(state.data));
+          persisted = true;
+        } catch (e) {
+          showToast('本机存储空间不足，请导出备份或清理大图');
+          return false;
+        }
+        // 写后立即回读校验写入序号，若检测到其他标签交错覆盖则立刻重合并重试
+        const checkRaw = StorageAdapter.get(STORAGE_KEY);
+        if (!checkRaw) {
+          verified = true;
+          break;
+        }
+        try {
+          const checkObj = JSON.parse(checkRaw);
+          if (!checkObj || checkObj._writeNonce === expectedNonce) {
+            verified = true;
+            break;
+          }
+        } catch {
+          verified = true;
+          break;
         }
       }
-      let persisted = false;
-      try {
-        StorageAdapter.set(STORAGE_KEY, JSON.stringify(state.data));
-        persisted = true;
-      } catch (e) {
-        showToast('本机存储空间不足，请导出备份或清理大图');
+
+      if (persisted && !verified) {
+        showToast('检测到多标签同时写入，已自动合并最新内容，建议刷新核对');
+      } else if (watermarkBlockedTotal > 0 && !opts.silentWatermarkWarn) {
+        showToast('已拦截过旧快照中可能已删除的历史条目，防止误复活');
       }
+
       if (persisted && state.auth.token && state.auth.user) {
         scheduleCloudSync();
       }
@@ -2162,29 +2336,54 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }, 900);
     }
 
-    window.syncArchiveToCloud = async function(silent = false) {
+    window.syncArchiveToCloud = async function(silent = false, attempt = 0) {
       if (!state.auth.token || !state.auth.user) {
         if (!silent) openAuthModal('login', false);
         return false;
       }
+      const reqToken = state.auth.token;
       try {
+        const payload = { action: 'sync_save', archive: state.data };
+        if (Number.isInteger(state.auth.cloudRevision)) {
+          payload.baseRevision = state.auth.cloudRevision;
+        }
         const res = await fetch(apiUrl('/api/auth'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${state.auth.token}`
+            'Authorization': `Bearer ${reqToken}`
           },
-          body: JSON.stringify({ action: 'sync_save', archive: state.data })
+          body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({ ok: false }));
+        if (state.auth.token !== reqToken) return false;
+        updateServerClockOffset(data.serverTime);
+
         if (res.ok && data.ok) {
+          if (Number.isInteger(data.revision)) state.auth.cloudRevision = data.revision;
           state.auth.syncedAt = data.syncedAt || new Date().toISOString();
+          state.auth.syncConflictMsg = '';
           if (!silent) {
             showToast('个人档案已同步至云端');
             render();
           }
           return true;
         }
+
+        if (res.status === 409 && data.code === 'ARCHIVE_CONFLICT') {
+          if (Number.isInteger(data.revision)) state.auth.cloudRevision = data.revision;
+          if (data.archive && typeof data.archive === 'object') {
+            await withArchiveWriteLock(() => applyCloudArchive(data.archive, state.auth.user, { preferLocal: true }));
+          }
+          if (attempt < 1) {
+            return await window.syncArchiveToCloud(silent, attempt + 1);
+          }
+          state.auth.syncConflictMsg = '云端档案正被其他设备更新，已合并最新云端内容并保留本机改动，请稍后点「立即同步档案」重试。';
+          showToast('云端档案有并发更新，已先合并保存至本机');
+          render();
+          return false;
+        }
+
         if (!silent) showToast(data.error || '云端同步暂未成功');
       } catch {
         if (!silent) showToast('网络波动，档案已先保存在本机');
@@ -2216,7 +2415,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       window._pendingSaveFn = doSaveFn;
       openModal('保存档案提醒', `
         <div class="notice-box" style="margin-bottom:14px;">
-          你正在保存「<strong>${escapeHtml(actionLabel)}</strong>」。当前未登录，点击「保存」将仅<strong>保存在当前浏览器本机</strong>；在线访问并登录账号后，可在联网时尝试同步云端档案（重要记录仍建议定期在「我的」导出备份）。
+          即将保存「<strong>${escapeHtml(actionLabel)}</strong>」。未登录时内容仅<strong>保存在当前浏览器本机</strong>；登录后可在<strong>联网时尝试同步</strong>云端（重要记录建议定期在「我的」导出备份）。
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-primary" style="flex:1;" onclick="openAuthAfterSavePrompt()">立即登录 / 注册</button>
@@ -2266,11 +2465,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const data = await res.json().catch(() => ({ ok: false }));
         // 请求期间若用户已退出登录或切换了账号，丢弃过期响应
         if (state.auth.token !== reqToken) return;
+        updateServerClockOffset(data.serverTime);
         if (res.ok && data.ok && data.user) {
           state.auth.user = data.user;
+          if (Number.isInteger(data.revision)) state.auth.cloudRevision = data.revision;
           const hadLocalWrites = localWriteVersion > startWriteVersion;
           if (data.archive && typeof data.archive === 'object') {
-            const { localContributed } = applyCloudArchive(data.archive, data.user, { preferLocal: hadLocalWrites });
+            const { localContributed } = await withArchiveWriteLock(() => applyCloudArchive(data.archive, data.user, { preferLocal: hadLocalWrites }));
             if (hadLocalWrites || localContributed) {
               scheduleCloudSync();
             }
@@ -2279,6 +2480,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           }
         } else if (res.status === 401) {
           state.auth.token = '';
+          state.auth.cloudRevision = null;
           StorageAdapter.remove(AUTH_TOKEN_KEY);
         }
       } catch {}
@@ -2312,8 +2514,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       openModal(isWelcome ? '欢迎来到美梦成真 Dream' : (isReg ? '注册账号 · 绑定手机号' : '登录我的梦境档案'), `
         <div class="notice-box" style="margin-bottom:12px;">
           ${isWelcome
-            ? '在线访问并登录绑定手机号后，可在联网时尝试同步你的<strong>梦册、睡前小记与月相日历</strong>；也可以先跳过登录，内容仅保存在当前浏览器本机。'
-            : '使用手机号与密码登录；在联网且云端服务可用时，将尝试同步你的个人梦境与日历档案（重要记录建议同时导出本机备份）。'}
+            ? '登录绑定手机号，联网时可尝试同步你的<strong>梦册、睡前小记与日历</strong>；不登录也能直接记，内容保存在当前浏览器本机。'
+            : '使用手机号与密码登录，联网且云端可用时将尝试同步档案（重要记录建议定期导出备份）。'}
         </div>
         <div class="auth-tabs">
           <button type="button" class="auth-tab-btn ${!isReg ? 'active' : ''}" onclick="openAuthModal('login', ${isWelcome}, ${runPendingAfter})">手机号登录</button>
@@ -2339,7 +2541,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         </button>
         <div style="text-align:center;margin-top:10px;">
           <button type="button" class="btn btn-ghost btn-sm btn-block" onclick="skipAuthLogin()">
-            ${isWelcome ? '跳过登录，先体验逛逛' : '暂不登录'}
+            ${isWelcome ? '跳过登录，先记在本机' : '暂不登录'}
           </button>
         </div>
       `);
@@ -2385,6 +2587,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         state.auth.token = data.token;
         state.auth.user = data.user;
         state.auth.syncedAt = new Date().toISOString();
+        state.auth.syncConflictMsg = '';
+        if (Number.isInteger(data.revision)) state.auth.cloudRevision = data.revision;
+        updateServerClockOffset(data.serverTime);
         StorageAdapter.set(AUTH_TOKEN_KEY, data.token);
         try { sessionStorage.setItem(SKIP_AUTH_KEY, '1'); } catch {}
 
@@ -2392,7 +2597,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           state.data.profile.nickname = data.user.nickname || state.data.profile.nickname;
           saveData();
         } else if (data.archive && typeof data.archive === 'object') {
-          const { localContributed } = applyCloudArchive(data.archive, data.user, { preferLocal: localWriteVersion > 0 });
+          const { localContributed } = await withArchiveWriteLock(() => applyCloudArchive(data.archive, data.user, { preferLocal: localWriteVersion > 0 }));
           if (localContributed) {
             scheduleCloudSync();
           }
@@ -2482,6 +2687,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       state.auth.token = '';
       state.auth.user = null;
       state.auth.syncedAt = '';
+      state.auth.cloudRevision = null;
+      state.auth.syncConflictMsg = '';
       StorageAdapter.remove(AUTH_TOKEN_KEY);
       if (tok) {
         try {
@@ -2588,6 +2795,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     window.checkHealth = async function checkHealth(silent = true) {
       const dot = document.getElementById('topStatusDot');
       const txt = document.getElementById('topStatusText');
+      if (!dot || !txt) return;
       try {
         const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -3053,18 +3261,34 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
     function entryField(id,existing,placeholder){
       return `<div class="entryBox">
-        <textarea id="${id}" rows="5" aria-label="${placeholder}" placeholder="${placeholder}">${escapeHtml(existing||'')}</textarea>
+        <textarea id="${id}" rows="5" aria-label="${placeholder}" placeholder="${placeholder}" oninput="clearEntryFieldError('${id}')">${escapeHtml(existing||'')}</textarea>
         <button class="entryMic" aria-label="开始语音输入" onclick="recordEntry(this,'${id}')">${micIcon}</button>
         <small role="status"></small>
-      </div><div class="entryTools"><button type="button" class="btn btn-soft btn-sm entrySmartBtn" onclick="smartFillEntry('${id}')">✦ AI 整理并智能填写</button><span class="muted" style="font-size:12px;">仅依据已说/已写内容填写，不猜未提及项</span></div><div class="entryReview"></div>`;
+      </div><div id="${id}Error" class="entryFieldErr" role="alert" aria-live="assertive" hidden></div><div class="entryTools"><button type="button" class="btn btn-soft btn-sm entrySmartBtn" onclick="smartFillEntry('${id}')">✦ AI 整理并智能填写</button><span class="muted" style="font-size:12px;">只填已说内容，不猜未提项</span></div><div class="entryReview"></div>`;
     }
+    window.clearEntryFieldError=(id)=>{
+      const ta=document.getElementById(id), err=document.getElementById(id+'Error');
+      if(ta){ta.removeAttribute('aria-invalid');ta.removeAttribute('aria-describedby')}
+      if(err){err.textContent='';err.hidden=true}
+    };
+    window.showEntryFieldError=(id,msg)=>{
+      const ta=document.getElementById(id), err=document.getElementById(id+'Error');
+      if(err){err.textContent=msg;err.hidden=false}
+      if(ta){
+        ta.setAttribute('aria-invalid','true');
+        if(err)ta.setAttribute('aria-describedby',id+'Error');
+        ta.focus();
+        if(typeof ta.scrollIntoView==='function')ta.scrollIntoView({behavior:'smooth',block:'center'});
+      }
+    };
     window.smartFillEntry=(id)=>{
       const ta=document.getElementById(id);
       if(!ta)return;
       const box=ta.closest('.entryBox'), status=box?.querySelector('small');
       if(listening){if(status)status.textContent='请先结束语音输入，再点击 AI 整理';return}
       const text=ta.value.trim();
-      if(!text){if(status)status.textContent='请先输入或口述内容，再让 AI 整理填写';ta.focus();return}
+      if(!text){showEntryFieldError(id,'请先输入或口述内容，再让 AI 整理填写');return}
+      clearEntryFieldError(id);
       if(text.length>4000){if(status)status.textContent='内容超过 4000 字，请精简后再整理';return}
       if(!sessionStorage.getItem('smartFillOK')&&sessionStorage.getItem('journalAI')!=='on'){
         if(!confirm('将当前文字发给 AI 整理并提取已提及的字段（未提及的不猜），整理后你可审阅修改再保存。是否继续？'))return;
@@ -3091,7 +3315,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     async function organizeEntry(ta, sourceTextOverride){
       const rawText=typeof sourceTextOverride==='string'?sourceTextOverride.trim():ta.value.trim();
       const dream=ta.id==='dmContent',box=ta.closest('.entryBox'),status=box.querySelector('small');
-      if(!rawText||rawText.length>4000){status.textContent='已保留原文';return}
+      if(ta.readOnly||listening)return;
+      if(!rawText||rawText.length>4000){status.textContent=rawText?'超过 4000 字，请精简后再整理。原文已保留':'请先输入文字';return}
       const panel=box.parentElement,review=panel.querySelector('.entryReview');
       const mic=box.querySelector('button');
       const smartBtn=panel.querySelector('.entrySmartBtn');
@@ -3145,7 +3370,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       review.innerHTML=`<div class="entryReviewCard"><div>AI 正在整理原文并提取已提及的字段（未提及项不会猜测）…</div><div class="btn-row"><button type="button" class="btn btn-soft btn-sm" id="entryCancelOrganizeBtn">取消并保留原文</button></div></div>`;
       review.querySelector('#entryCancelOrganizeBtn').onclick=stop;
       ta.readOnly=true;mic.disabled=true;status.textContent='正在整理…';
-      const timeout=setTimeout(()=>controller.abort(),75000);
+      let timedOut=false;
+      const timeout=setTimeout(()=>{timedOut=true;controller.abort()},85000);
       const valid=()=>ta.isConnected&&document.getElementById('modalBackdrop').classList.contains('open')&&ta.value.trim()===rawText;
       let errMsg='';
       try{
@@ -3162,6 +3388,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           errMsg=data?.error||'AI 整理暂未返回有效草稿';
           throw Error(errMsg);
         }
+        if(timedOut)throw Error('超时');
         if(!valid()||controller.signal.aborted)return;
         ta.value=nextText;
         const filledFields=[];
@@ -3211,15 +3438,17 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         document.getElementById('modalTitle').textContent=dream?'确认梦境档案':'确认睡前小记';
         status.textContent='已整理，可审阅修改后保存';
       }catch(err){
-        if(controller.signal.aborted)return;
+        if(controller.signal.aborted&&!timedOut)return;
+        if(timedOut)errMsg='等待 AI 响应超时，请稍后重试';
+        else if(!errMsg&&err?.name==='TypeError')errMsg='连接中断，请检查网络后重试';
         if(valid()&&mic.disabled){
           const reason=errMsg||err?.message||'连接 AI 服务失败';
           status.textContent='整理失败，已保留原文';
           review.innerHTML=`<div class="entryReviewCard is-err"><div>AI 整理未能完成（${escapeHtml(reason)}），已为你完整保留原始输入，可直接手动编辑保存或点击重试。</div><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" id="entryRetryFailBtn">重试 AI 整理</button><button type="button" class="btn btn-ghost btn-sm" id="entryDismissFailBtn">仅保留原文</button></div></div>`;
-          review.querySelector('#entryRetryFailBtn').onclick=()=>organizeEntry(ta,rawText);
+          review.querySelector('#entryRetryFailBtn').onclick=()=>smartFillEntry(ta.id);
           review.querySelector('#entryDismissFailBtn').onclick=()=>{review.replaceChildren();status.textContent='已保留原文'};
         }
-      }finally{if(activeOrganizeAbort===stop)activeOrganizeAbort=null;clearTimeout(timeout);lock(false);mic.disabled=false;ta.readOnly=false}
+      }finally{clearTimeout(timeout);if(activeOrganizeAbort===stop){activeOrganizeAbort=null;lock(false);mic.disabled=false;ta.readOnly=false}}
     }
     window.dictate=(btn,id,complete,after)=>{
       if(listening){listening.stopInput?listening.stopInput():listening.stop();return}
@@ -3232,6 +3461,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
       let rec;try{rec=new Speech()}catch{status.textContent='请使用键盘听写';input.focus();return}
       let start=0,clock=null,heard=false,started=false,stopping=false,closed=false;
+      let interim='',stopDeadline=null;
+      const committed=new Set();
+      function appendSpeech(text){
+        if(!text.trim()||!input.isConnected)return;
+        heard=true;input.value+=text;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      function flushInterim(){appendSpeech(interim);interim=''}
       const entry=btn.classList.contains('entryMic');
       const idleLabel=complete?'继续说':'语音输入';
       const pendingStatus='请允许麦克风权限…';
@@ -3258,7 +3495,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
       function done(shouldAbort){
         if(closed)return;
-        closed=true;stopClock();detach();
+        closed=true;stopClock();clearTimeout(stopDeadline);detach();
         if(shouldAbort){try{rec.abort?.()}catch{}}
         btn.classList.remove('live');btn.removeAttribute('aria-busy');
         if(listening===rec)listening=null;
@@ -3289,6 +3526,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         btn.setAttribute('aria-busy','true');
         if(entry)btn.setAttribute('aria-label','正在结束语音输入');
         btn.textContent='收尾中…';
+        // Some mobile engines never dispatch end after stop().
+        stopDeadline=setTimeout(()=>finishSpeech(true),4500);
         try{
           if(typeof rec.stop==='function')rec.stop();
           else rec.cancelInput();
@@ -3300,27 +3539,33 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if(closed||listening!==rec)return;
         if(!input.isConnected){rec.cancelInput();return}
         if(!started)beginListening();
-        let temp='';
-        for(let k=e.resultIndex;k<e.results.length;k++){
-          const r=e.results[k];
-          if(r.isFinal){heard=true;input.value+=r[0].transcript;input.dispatchEvent(new Event('input',{bubbles:true}))}
-          else temp+=r[0].transcript;
+        // The Web Speech result list contains all final segments plus the latest provisional tail.
+        let tail='';
+        for(let k=0;k<e.results.length;k++){
+          const r=e.results[k], phrase=r?.[0]?.transcript||'';
+          if(!phrase||committed.has(k))continue;
+          if(r.isFinal){committed.add(k);appendSpeech(phrase)}
+          else tail+=phrase;
         }
-        status.textContent=temp;
+        interim=tail;
+        status.textContent=interim;
       };
       rec.onerror=e=>{
         if(closed||listening!==rec)return;
-        status.textContent=errorText(e?.error);
+        if(stopping&&['no-speech','aborted'].includes(e?.error)&&(heard||interim.trim())){finishSpeech(true);return}
+        flushInterim();
+        status.textContent=errorText(e?.error)+(heard&&entry?'。文字已保留，可点 AI 整理':'');
         done(true);
       };
-      rec.onend=()=>{
-        if(closed)return;
-        const active=listening===rec;
-        const apply=active&&heard&&input.isConnected;
-        if(active)status.textContent=heard?'':'没有听清，请重试或使用键盘听写';
-        done(false);
+      function finishSpeech(abort){
+        if(closed||listening!==rec)return;
+        flushInterim();
+        const apply=heard&&input.isConnected;
+        status.textContent=heard?'':'没有听清，请重试或使用键盘听写';
+        done(abort);
         if(apply){complete?.();after?.()}
-      };
+      }
+      rec.onend=()=>finishSpeech(false);
       try{rec.start()}catch{done(false);status.textContent='请检查麦克风权限，或使用键盘听写';input.focus()}
     };
     window.tidy=async(btn,id)=>{
@@ -3330,17 +3575,19 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if(text.length>4000){status.textContent='请将文字缩短到 4000 字以内';return}
       if(!confirm('将这段文字发送给 AI 整理，保留原意。继续吗？'))return;
       btn.disabled=true;status.textContent='正在整理…';
+      const controller=new AbortController();
+      const deadline=setTimeout(()=>controller.abort(),85000);
       try{
-        const r=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'tidy',text})});
+        const r=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'tidy',text}),signal:controller.signal});
         const data=await r.json();
-        if(!r.ok||!data.reply)throw Error();
-        if(!ta.isConnected||ta.value!==text||listening){status.textContent='内容已变化，请重新整理';return}
+        if(!r.ok||!data.reply){status.textContent=(data.error||'服务未返回整理结果')+'，原文已保留';return}
+        if(!ta.isConnected||ta.value.trim()!==text||listening){status.textContent='内容已变化，请重新整理';return}
         status.textContent='';
         if(confirm(data.reply+'\n\n用整理结果替换输入框中的文字？')){
           ta.value=data.reply;ta.dispatchEvent(new Event('input',{bubbles:true}));
         }
-      }catch{status.textContent='整理未成功，原文已保留'}
-      finally{btn.disabled=false}
+      }catch{status.textContent=controller.signal.aborted?'整理超时，原文已保留，请重试':'服务连接异常，原文已保留，请重试'}
+      finally{clearTimeout(deadline);btn.disabled=false}
     };
 
     const favoriteKey=()=> 'moonFav.'+(state.auth.user?.userId||'guest');
@@ -3423,12 +3670,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             <div class="empty-state">
               <div class="empty-icon">☾</div>
               <div>${q ? '没有找到匹配的梦境片段' : '还没有记录的梦'}</div>
+              ${q ? '' : '<div class="muted" style="margin-top:6px;">点上方「说一个梦」或「打字记录」记下第一场梦</div>'}
             </div>
           </div>
         `;
       }
 
-      const blurCls = state.data.profile.privacyBlur ? 'privacy-blur' : '';
       return list.map(d => {
         const coverSrc = getDreamCoverSrc(d);
         return `
@@ -3439,7 +3686,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           <div class="dream-meta">
             <span class="dream-date-tag">${escapeHtml(d.date)}</span>
             <h3 class="dream-title">${escapeHtml(d.title || '无题梦境')}</h3>
-            <p class="dream-excerpt ${blurCls}">${escapeHtml(d.content)}</p>
+            <p class="dream-excerpt">${escapeHtml(d.content)}</p>
             <div class="chip-group" style="gap:5px;">
               ${(d.emotions || []).map(e => `<span class="badge">${escapeHtml(e)}</span>`).join('')}
               ${Object.keys(d.interpretations || {}).length ? `<span class="badge badge-ok">已解梦 ${Object.keys(d.interpretations).length} 视角</span>` : ''}
@@ -3519,8 +3766,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           ${notes.length === 0 ? `
             <div class="empty-state" style="padding:20px 8px;">
               <div class="empty-icon">☁️</div>
-              <div style="margin-bottom:12px;">还没有睡前小记</div>
-
+              <div>还没有睡前小记</div>
+              <div class="muted" style="margin-top:6px;">点上方「说说心事」或「打字记录」记下今晚</div>
             </div>
           ` : notes.map(n => `
             <div style="background:rgba(255,255,255,0.78);border:1px solid #fff;border-radius:16px;padding:13px;margin-bottom:10px;">
@@ -3645,14 +3892,6 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       `;
     }
 
-    window.togglePrivacyBlur = function() {
-      state.data.profile.privacyBlur = !state.data.profile.privacyBlur;
-      state.data._profileUpdatedAt = nextMutationMs();
-      saveData();
-      showToast(state.data.profile.privacyBlur ? '已开启梦册隐私遮罩' : '已关闭梦册隐私遮罩');
-      render();
-    };
-
     window.openInterpretPerspective = function(dreamId, pKey) {
       state.activePerspective = pKey;
       openInterpretView(dreamId);
@@ -3741,11 +3980,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const latest = diskData
         ? mergeArchiveData(state.data, diskData, { preferPrimaryOnTie: false, source: 'local-storage' }).merged
         : normalizeArchiveShape(state.data);
-      const isDeleted = Boolean(latest._deleted?.[kind]?.[editId] > 0) || !latest[kind].some(x => x.id === editId);
+      const latestRec = latest[kind].find(x => x.id === editId) || null;
+      const delTs = parseTs(latest._deleted?.[kind]?.[editId]);
+      const resTs = Math.max(parseTs(latest._restored?.[kind]?.[editId]), parseTs(latestRec?.restoredAt));
+      const isDeleted = !latestRec || (delTs > 0 && delTs >= resTs);
       if (isDeleted) {
         return { type: 'deleted', latest, latestRec: null, latestTs: 0 };
       }
-      const latestRec = latest[kind].find(x => x.id === editId);
       const latestTs = entityTimestamp(latestRec, kind);
       const meta = window._editBaseMeta;
       if (meta && meta.kind === kind && meta.id === editId) {
@@ -3966,7 +4207,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       openModal(existing ? '编辑梦境' : '记一场梦', `
         ${entryField('dmContent',src?.content,'写下此刻的梦…')}
         <input type="text" aria-label="梦境标题" id="dmTitle" maxlength="60" placeholder="标题（可选）" value="${escapeHtml(src?.title||'')}" />
-        <details class="entryMeta"><summary>日期、细节与心情</summary>
+        <details class="entryMeta"><summary>补充日期、细节与心情（可选）</summary>
         <div class="field"><label>日期</label><input type="date" id="dmDate" value="${escapeHtml(src?.date||prefillDate||todayStr())}"/></div>
         <div class="field">
           <label>补充细节（可选）</label>
@@ -4004,9 +4245,10 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const details = document.getElementById('dmDetails').value.trim();
       const customRaw = document.getElementById('dmCustomEmotion').value.trim();
       if (!content) {
-        showToast('请先填写梦境原始描述');
+        showEntryFieldError('dmContent', '请先填写梦境原始描述，再保存到梦册');
         return;
       }
+      clearEntryFieldError('dmContent');
       const customList = customRaw ? customRaw.split(/[\s,，、]+/).filter(Boolean).slice(0, 4) : [];
       const emotions = Array.from(new Set([...Array.from(window._editEmotions || []), ...customList]));
       const draft = { date, title, content, details, emotions };
@@ -4839,7 +5081,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const src = n || draftPrefill || null;
       openModal(n?'编辑睡前小记':'睡前小记',`
         ${entryField('btContent',src?.content,'今晚在想什么…')}
-        <details class="entryMeta"><summary>日期与心情</summary>
+        <details class="entryMeta"><summary>补充日期与心情（可选）</summary>
           <div class="field"><label>日期</label><input type="date" id="btDate" value="${escapeHtml(src?.date||prefillDate||todayStr())}"/></div>
           <div class="field"><label>此刻心情</label><input type="text" id="btMood" data-default-mood="${src?'0':'1'}" oninput="this.dataset.defaultMood='0'" value="${escapeHtml(src?.mood||'平静')}"/></div>
         </details>
@@ -4854,7 +5096,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const date = document.getElementById('btDate').value || todayStr();
       const mood = document.getElementById('btMood').value.trim() || '平静';
       const content = document.getElementById('btContent').value.trim();
-      if (!content) { showToast('请先写下此刻的想法或心情'); return null; }
+      if (!content) {
+        showEntryFieldError('btContent', '请先写下此刻的想法或心情，再保存小记');
+        return null;
+      }
+      clearEntryFieldError('btContent');
       const draft = { date, mood, content };
 
       if (editId && !silent) {
@@ -5548,17 +5794,33 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     // ==================== 6. 梦友圈：轻量分享与社群 ====================
+    let circleLoadSeq = 0;
     window.loadCirclePosts = async function loadCirclePosts() {
-      state.circleLoaded = true;
+      const seq = ++circleLoadSeq;
+      state.circleLoading = true;
+      state.circleError = '';
+      if (state.tab === 'circle') render();
       try {
         const res = await fetch(apiUrl('/api/community'), { cache: 'no-store' });
-        const data = await res.json();
-        if (data && Array.isArray(data.posts)) {
+        const data = await res.json().catch(() => null);
+        if (seq !== circleLoadSeq) return;
+        state.circleLoading = false;
+        state.circleLoaded = true;
+        if (res.ok && data && Array.isArray(data.posts)) {
           state.circleCloud = Boolean(data.cloudConnected);
+          state.circleError = state.circleCloud ? '' : (data.error || '云端梦友圈暂未开启，当前先展示本机与示例动态。');
           state.circlePosts = state.circleCloud ? data.posts : [...state.data.localCirclePosts, ...data.posts];
+        } else {
+          state.circleCloud = false;
+          state.circleError = (data && data.error) || `连接云端梦友圈失败（HTTP ${res.status}），发帖与评论将先保存在本机。`;
+          state.circlePosts = [...state.data.localCirclePosts];
         }
       } catch {
+        if (seq !== circleLoadSeq) return;
+        state.circleLoading = false;
+        state.circleLoaded = true;
         state.circleCloud = false;
+        state.circleError = '未连上云端梦友圈，可点击重试；当前发帖与评论将先保存在本机。';
         state.circlePosts = [...state.data.localCirclePosts];
       }
       if (state.tab === 'circle') render();
@@ -5573,7 +5835,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       });
       return `
         <section class="card card-hero circle-hero">
-          <button class="btn btn-ghost circle-refresh-btn" onclick="loadCirclePosts()">刷新</button>
+          <button class="btn btn-ghost circle-refresh-btn" onclick="loadCirclePosts()" ${state.circleLoading ? 'disabled' : ''}>${state.circleLoading ? '加载中…' : '刷新'}</button>
           <h2 class="section-title" style="font-size:21px;margin-bottom:5px;">梦友圈</h2>
           <div class="muted" style="margin-bottom:16px;">分享梦境碎片与睡前小记，遇见同频的夜空旅人</div>
           <div>
@@ -5592,17 +5854,22 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           </div>
         </div>
 
-        ${!state.circleCloud ? `
-          <div class="notice-box warn">
-            当前暂未连上云端梦友圈，发帖与评论将先保存在你的本机，待云端就绪后即可与好友实时互通。
+        ${state.circleLoading ? `
+          <div class="notice-box" id="circleStatusBanner" role="status" aria-live="polite">
+            正在连接云端梦友圈，加载最新动态中…
           </div>
-        ` : ''}
+        ` : (!state.circleCloud && state.circleLoaded ? `
+          <div class="notice-box warn" id="circleStatusBanner" role="alert" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span>${escapeHtml(state.circleError || '未连上云端梦友圈，发帖与评论将先保存在你的本机。')}</span>
+            <button type="button" class="btn btn-white btn-sm" onclick="loadCirclePosts()">重试</button>
+          </div>
+        ` : '')}
 
         ${posts.length === 0 ? `
           <section class="card">
             <div class="empty-state">
-              <div class="empty-icon">☁️</div>
-              <div>还没有这类动态，发一条梦境或睡前小记吧</div>
+              <div class="empty-icon">${state.circleLoading ? '☾' : '☁️'}</div>
+              <div>${state.circleLoading ? '正在加载梦友圈动态…' : '还没有这类动态，点上方「发布梦境 / 小记」分享第一条吧'}</div>
             </div>
           </section>
         ` : posts.map(p => {
@@ -5659,16 +5926,58 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       render();
     };
 
+    function updateCircleDraftHint() {
+      const type = window._circlePostType === 'bedtime' ? 'bedtime' : 'dream';
+      const other = type === 'dream' ? 'bedtime' : 'dream';
+      const otherDraft = window._circleDrafts?.[other];
+      const hasOther = Boolean(otherDraft && (otherDraft.title.trim() || otherDraft.content.trim()));
+      const hintEl = document.getElementById('cpTypeHint');
+      if (hintEl) {
+        const curLabel = type === 'dream' ? '梦境' : '睡前小记';
+        const otherLabel = other === 'dream' ? '梦境' : '睡前小记';
+        hintEl.textContent = hasOther
+          ? `当前为「${curLabel}」独立草稿（已暂存「${otherLabel}」草稿，切回不丢失）`
+          : `当前将按「${curLabel}」分类发布，两类草稿互不混用`;
+      }
+    }
+
+    function captureCurrentCircleDraft() {
+      if (!window._circleDrafts) return;
+      const type = window._circlePostType === 'bedtime' ? 'bedtime' : 'dream';
+      const titleEl = document.getElementById('cpTitle');
+      const contentEl = document.getElementById('cpContent');
+      const emoEl = document.getElementById('cpEmotions');
+      if (!titleEl || !contentEl) return;
+      const selEl = document.getElementById(type === 'dream' ? 'cpDreamSelect' : 'cpBedtimeSelect');
+      window._circleDrafts[type] = {
+        title: titleEl.value,
+        content: contentEl.value,
+        emotions: emoEl ? emoEl.value : '',
+        selectedId: selEl ? selEl.value : (type === 'dream' ? (window._selectedCircleDreamId || '') : '')
+      };
+    }
+
     window.openPublishToCircle = function(dreamId = null, bedtimeId = null) {
       const d = dreamId ? state.data.dreams.find(x => x.id === dreamId) : null;
       const b = bedtimeId ? state.data.bedtimeNotes.find(x => x.id === bedtimeId) : null;
       const initType = b ? 'bedtime' : 'dream';
       window._circlePostType = initType;
       window._selectedCircleDreamId = d ? d.id : '';
-
-      const initTitle = d ? d.title : (b ? `${b.date} · 睡前小记` : '');
-      const initContent = d ? d.content : (b ? b.content : '');
-      const initEmotions = d ? (d.emotions || []).join(' ') : (b ? (b.mood || '平静') : '');
+      window._circleDrafts = {
+        dream: {
+          title: d ? (d.title || '') : '',
+          content: d ? (d.content || '') : '',
+          emotions: d ? (d.emotions || []).join(' ') : '',
+          selectedId: d ? d.id : ''
+        },
+        bedtime: {
+          title: b ? `${b.date} · 睡前小记` : '',
+          content: b ? (b.content || '') : '',
+          emotions: b ? (b.mood || '平静') : '',
+          selectedId: b ? b.id : ''
+        }
+      };
+      const cur = window._circleDrafts[initType];
 
       openModal('发布到梦友圈', `
         <div class="notice-box warn">梦册与睡前小记默认完全私密，只有点击下方「确认公开分享」后才会发布到梦友圈，发布后可随时删除。</div>
@@ -5678,67 +5987,115 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             <button type="button" class="chip ${initType === 'dream' ? 'active' : ''}" id="cpTypeDream" onclick="setCirclePostType('dream')">☾ 分享梦境</button>
             <button type="button" class="chip ${initType === 'bedtime' ? 'active' : ''}" id="cpTypeBedtime" onclick="setCirclePostType('bedtime')">☁ 分享睡前小记</button>
           </div>
+          <div id="cpTypeHint" class="muted" style="margin-top:6px;">当前将按「${initType === 'dream' ? '梦境' : '睡前小记'}」分类发布，两类草稿互不混用</div>
         </div>
-        <div class="field" id="cpImportDreamWrap" style="${initType === 'dream' && !d && state.data.dreams.length ? '' : 'display:none;'}">
+        <div class="field" id="cpImportDreamWrap" style="${initType === 'dream' && state.data.dreams.length ? '' : 'display:none;'}">
           <label>从我的梦册一键导入（可选）</label>
-          <select onchange="fillCircleFromDream(this.value)">
+          <select id="cpDreamSelect" onchange="fillCircleFromDream(this.value)">
             <option value="">-- 手动填写 --</option>
-            ${state.data.dreams.map(x => `<option value="${x.id}">${escapeHtml(x.date)} · ${escapeHtml(x.title)}</option>`).join('')}
+            ${state.data.dreams.map(x => `<option value="${x.id}" ${d && d.id === x.id ? 'selected' : ''}>${escapeHtml(x.date)} · ${escapeHtml(x.title)}</option>`).join('')}
           </select>
         </div>
-        <div class="field" id="cpImportBedtimeWrap" style="${initType === 'bedtime' && !b && state.data.bedtimeNotes.length ? '' : 'display:none;'}">
+        <div class="field" id="cpImportBedtimeWrap" style="${initType === 'bedtime' && state.data.bedtimeNotes.length ? '' : 'display:none;'}">
           <label>从睡前小记一键导入（可选）</label>
-          <select onchange="fillCircleFromBedtime(this.value)">
+          <select id="cpBedtimeSelect" onchange="fillCircleFromBedtime(this.value)">
             <option value="">-- 手动填写 --</option>
-            ${state.data.bedtimeNotes.map(x => `<option value="${x.id}">${escapeHtml(x.date)} · ${escapeHtml((x.content || '').slice(0, 24))}</option>`).join('')}
+            ${state.data.bedtimeNotes.map(x => `<option value="${x.id}" ${b && b.id === x.id ? 'selected' : ''}>${escapeHtml(x.date)} · ${escapeHtml((x.content || '').slice(0, 24))}</option>`).join('')}
           </select>
         </div>
         <div class="field">
           <label>标题 *</label>
-          <input type="text" id="cpTitle" value="${escapeHtml(initTitle)}" placeholder="给梦友看的一个标题" />
+          <input type="text" id="cpTitle" value="${escapeHtml(cur.title)}" oninput="captureCurrentCircleDraft()" placeholder="${initType === 'dream' ? '给梦友看的梦境标题' : '给梦友看的睡前小记标题'}" />
         </div>
         <div class="field">
           <label>分享内容 *</label>
-          <textarea id="cpContent" rows="4" placeholder="分享这段梦境画面，或睡前的此刻思绪…">${escapeHtml(initContent)}</textarea>
+          <textarea id="cpContent" rows="4" oninput="captureCurrentCircleDraft()" placeholder="${initType === 'dream' ? '分享这段梦境画面或感受…' : '分享睡前的此刻思绪…'}">${escapeHtml(cur.content)}</textarea>
         </div>
         <div class="field">
           <label>情绪标签（空格分隔）</label>
-          <input type="text" id="cpEmotions" value="${escapeHtml(initEmotions)}" placeholder="如：宁静 释然" />
+          <input type="text" id="cpEmotions" value="${escapeHtml(cur.emotions)}" oninput="captureCurrentCircleDraft()" placeholder="如：宁静 释然" />
         </div>
         <div class="btn-row">
           <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">取消</button>
           <button class="btn btn-primary" style="flex:2;" onclick="submitCirclePost()">确认公开分享</button>
         </div>
       `);
+      updateCircleDraftHint();
     };
+    window.captureCurrentCircleDraft = captureCurrentCircleDraft;
 
     window.setCirclePostType = function(type) {
-      window._circlePostType = type;
-      document.getElementById('cpTypeDream')?.classList.toggle('active', type === 'dream');
-      document.getElementById('cpTypeBedtime')?.classList.toggle('active', type === 'bedtime');
+      const nextType = type === 'bedtime' ? 'bedtime' : 'dream';
+      if (window._circlePostType !== nextType) {
+        captureCurrentCircleDraft();
+        window._circlePostType = nextType;
+      }
+      document.getElementById('cpTypeDream')?.classList.toggle('active', nextType === 'dream');
+      document.getElementById('cpTypeBedtime')?.classList.toggle('active', nextType === 'bedtime');
       const dw = document.getElementById('cpImportDreamWrap');
       const bw = document.getElementById('cpImportBedtimeWrap');
-      if (dw) dw.style.display = (type === 'dream' && state.data.dreams.length) ? '' : 'none';
-      if (bw) bw.style.display = (type === 'bedtime' && state.data.bedtimeNotes.length) ? '' : 'none';
-      if (type === 'bedtime') window._selectedCircleDreamId = '';
+      if (dw) dw.style.display = (nextType === 'dream' && state.data.dreams.length) ? '' : 'none';
+      if (bw) bw.style.display = (nextType === 'bedtime' && state.data.bedtimeNotes.length) ? '' : 'none';
+
+      const slot = window._circleDrafts?.[nextType] || { title: '', content: '', emotions: '', selectedId: '' };
+      const titleEl = document.getElementById('cpTitle');
+      const contentEl = document.getElementById('cpContent');
+      const emoEl = document.getElementById('cpEmotions');
+      if (titleEl) {
+        titleEl.value = slot.title || '';
+        titleEl.placeholder = nextType === 'dream' ? '给梦友看的梦境标题' : '给梦友看的睡前小记标题';
+      }
+      if (contentEl) {
+        contentEl.value = slot.content || '';
+        contentEl.placeholder = nextType === 'dream' ? '分享这段梦境画面或感受…' : '分享睡前的此刻思绪…';
+      }
+      if (emoEl) emoEl.value = slot.emotions || '';
+      const selEl = document.getElementById(nextType === 'dream' ? 'cpDreamSelect' : 'cpBedtimeSelect');
+      if (selEl) selEl.value = slot.selectedId || '';
+      window._selectedCircleDreamId = nextType === 'dream' ? (slot.selectedId || '') : '';
+      updateCircleDraftHint();
     };
 
     window.fillCircleFromDream = function(id) {
       window._selectedCircleDreamId = id || '';
       const d = state.data.dreams.find(x => x.id === id);
-      if (!d) return;
+      if (!d) {
+        if (window._circleDrafts?.dream) window._circleDrafts.dream.selectedId = '';
+        return;
+      }
       document.getElementById('cpTitle').value = d.title || '';
       document.getElementById('cpContent').value = d.content || '';
       document.getElementById('cpEmotions').value = (d.emotions || []).join(' ');
+      if (window._circleDrafts) {
+        window._circleDrafts.dream = {
+          title: d.title || '',
+          content: d.content || '',
+          emotions: (d.emotions || []).join(' '),
+          selectedId: d.id
+        };
+      }
+      updateCircleDraftHint();
     };
 
     window.fillCircleFromBedtime = function(id) {
       window._selectedCircleDreamId = '';
       const b = state.data.bedtimeNotes.find(x => x.id === id);
-      if (!b) return;
+      if (!b) {
+        if (window._circleDrafts?.bedtime) window._circleDrafts.bedtime.selectedId = '';
+        return;
+      }
       document.getElementById('cpTitle').value = `${b.date} · 睡前小记`;
       document.getElementById('cpContent').value = b.content || '';
       document.getElementById('cpEmotions').value = b.mood || '平静';
+      if (window._circleDrafts) {
+        window._circleDrafts.bedtime = {
+          title: `${b.date} · 睡前小记`,
+          content: b.content || '',
+          emotions: b.mood || '平静',
+          selectedId: b.id
+        };
+      }
+      updateCircleDraftHint();
     };
 
     window.submitCirclePost = async function() {
@@ -5996,6 +6353,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
               已绑定手机号：<strong>${escapeHtml(state.auth.user.maskedPhone)}</strong><br/>
               联网且云端服务可用时，保存将尝试同步至云端档案${state.auth.syncedAt ? `（最近同步：${escapeHtml(new Date(state.auth.syncedAt).toLocaleString('zh-CN', { hour12: false }))}）` : '（尚未完成本次同步）'}；重要记录仍建议定期导出本机备份。
             </div>
+            ${state.auth.syncConflictMsg ? `
+              <div class="notice-box warn" id="cloudSyncConflictBanner" role="alert" style="margin-bottom:10px;">
+                ${escapeHtml(state.auth.syncConflictMsg)}
+              </div>
+            ` : ''}
+            ${state.auth.clockSkewNotice ? `
+              <div class="notice-box" id="clockSkewBanner" role="status" style="margin-bottom:10px;">
+                ${escapeHtml(state.auth.clockSkewNotice)}
+              </div>
+            ` : ''}
             <div class="btn-row">
               <button class="btn btn-soft btn-sm" style="flex:1;" onclick="syncArchiveToCloud(false)">立即同步档案</button>
               <button class="btn btn-white btn-sm" style="flex:1;" onclick="openAccountSecurityModal()">手机号 / 密码</button>
@@ -6024,26 +6391,19 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           </div>
           ${topEmotions.length ? `
             <div class="muted" style="margin-bottom:8px;">近期最常出现的梦境情绪</div>
-            <div class="chip-group" style="margin-bottom:12px;">
+            <div class="chip-group">
               ${topEmotions.map(([emo, cnt]) => `<span class="badge">${escapeHtml(emo)} · ${cnt}</span>`).join('')}
             </div>
           ` : `
-            <div class="muted" style="margin-bottom:12px;">多记录几场梦后，这里会渐渐浮现你专属的情绪底色。</div>
+            <div class="muted">多记录几场梦后，这里会浮现你的情绪底色。</div>
           `}
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(227,238,255,0.55);">
-            <div>
-              <div style="font-weight:600;font-size:13.5px;color:var(--ink);">梦册隐私模糊</div>
-              <div class="muted" style="font-size:12px;">开启后首页列表会柔和虚化正文，防止旁人瞥见</div>
-            </div>
-            <button class="btn ${p.privacyBlur ? 'btn-primary' : 'btn-white'} btn-sm" onclick="togglePrivacyBlur()">${p.privacyBlur ? '已开启' : '已关闭'}</button>
-          </div>
         </section>
 
         <!-- 大众友好版：隐私与数据备份 -->
         <section class="card">
           <h2 class="section-title" style="margin-bottom:8px;">隐私与数据备份</h2>
           <div class="notice-box">
-            你的梦境、睡前心事和梦境日历都安安静静地保存在当前手机里，只有你在「梦友圈」主动分享的内容才会被大家看到。换手机或清理浏览器记录前，建议先点下方保存一份备份，随时可以一键恢复。
+            梦册、睡前小记与日历默认保存在本机，仅在「梦友圈」主动分享的内容才会公开。换设备或清理浏览器前，建议先保存一份备份。
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-primary btn-sm" style="flex:1;" onclick="exportLocalBackup()">保存我的备份</button>
@@ -6107,12 +6467,6 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           <label>目标入睡时间（个人作息提醒参考）</label>
           <input type="text" id="pfBedtime" maxlength="10" placeholder="如 23:00" value="${escapeHtml(p.targetBedtime || '23:00')}" />
         </div>
-        <div class="field">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="pfPrivacyBlur" style="width:auto;" ${p.privacyBlur ? 'checked' : ''} />
-            <span>开启梦册列表隐私遮罩（防旁人瞥见梦境正文）</span>
-          </label>
-        </div>
         <button class="btn btn-primary btn-block" onclick="saveProfileEditor()">保存主页设置</button>
       `);
     };
@@ -6158,7 +6512,6 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       state.data.profile.defaultStyle = document.getElementById('pfStyle').value;
       state.data.profile.defaultTimer = Number(document.getElementById('pfTimer').value);
       state.data.profile.targetBedtime = (document.getElementById('pfBedtime')?.value || '').trim() || '23:00';
-      state.data.profile.privacyBlur = Boolean(document.getElementById('pfPrivacyBlur')?.checked);
       state.data._profileUpdatedAt = nextMutationMs();
       setAudioTimer(state.data.profile.defaultTimer);
       saveData();
@@ -6193,10 +6546,97 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         try {
           const parsed = JSON.parse(r.result);
           const payload = parsed.data || parsed;
-          if (!Array.isArray(payload.dreams)) throw new Error('文件结构不匹配');
-          state.data = normalizeArchiveShape(payload);
-          saveData({ replace: true });
-          showToast(`导入成功，共恢复 ${state.data.dreams.length} 条梦境`);
+          if (!payload || !Array.isArray(payload.dreams)) throw new Error('文件结构不匹配');
+
+          // 先与磁盘同步，避免覆盖其他标签页现有数据
+          syncStateWithDisk();
+          const backup = normalizeArchiveShape(payload);
+
+          // 计算严格高于所有既有墓碑与裁剪水位的显式恢复时间戳，确保主动恢复可找回被删项且不破坏既有记录
+          let maxExistingTs = 0;
+          for (const kind of ['dreams', 'bedtimeNotes', 'dailyMeta', 'localCirclePosts']) {
+            const wm = parseTs(state.data._deletedWatermark?.[kind]);
+            if (wm > maxExistingTs) maxExistingTs = wm;
+            for (const ts of Object.values(state.data._deleted?.[kind] || {})) {
+              const n = parseTs(ts);
+              if (n > maxExistingTs) maxExistingTs = n;
+            }
+            for (const ts of Object.values(state.data._restored?.[kind] || {})) {
+              const n = parseTs(ts);
+              if (n > maxExistingTs) maxExistingTs = n;
+            }
+          }
+          const restoreTs = nextMutationMs(maxExistingTs + 1);
+          const restoreIso = new Date(restoreTs).toISOString();
+
+          const explicitRestored = emptyRestored();
+          let restoredDeletedCount = 0;
+          let addedMissingCount = 0;
+
+          const preparedBackup = {
+            ...backup,
+            _deleted: emptyDeleted(),
+            _deletedWatermark: emptyWatermark(),
+            _restored: explicitRestored
+          };
+
+          for (const kind of ['dreams', 'bedtimeNotes', 'localCirclePosts']) {
+            const localIds = new Set((state.data[kind] || []).map(x => x?.id).filter(Boolean));
+            const localDel = state.data._deleted?.[kind] || {};
+            const localWm = parseTs(state.data._deletedWatermark?.[kind]);
+            preparedBackup[kind] = (backup[kind] || []).filter(item => {
+              if (!item || !item.id) return false;
+              if (kind === 'dreams' && state.data.dreams.length > 0 && isUntouchedDefaultDream(item) && !localIds.has(item.id)) {
+                return false;
+              }
+              return true;
+            }).map(item => {
+              const wasDeleted = (parseTs(localDel[item.id]) > 0) || (!localIds.has(item.id) && localWm > 0 && entityTimestamp(item, kind) <= localWm);
+              const isMissing = !localIds.has(item.id);
+              if (wasDeleted || isMissing) {
+                if (wasDeleted) restoredDeletedCount += 1;
+                else addedMissingCount += 1;
+                explicitRestored[kind][item.id] = restoreTs;
+                return {
+                  ...item,
+                  restoredAt: restoreIso,
+                  updatedAt: new Date(Math.max(entityTimestamp(item, kind), restoreTs)).toISOString()
+                };
+              }
+              return item;
+            });
+          }
+
+          const preparedDaily = {};
+          const localDailyDel = state.data._deleted?.dailyMeta || {};
+          for (const [dStr, dayObj] of Object.entries(backup.dailyMeta || {})) {
+            if (!dayObj || typeof dayObj !== 'object') continue;
+            const existsLocally = Boolean(state.data.dailyMeta?.[dStr]);
+            const wasCleared = parseTs(localDailyDel[dStr]) > 0;
+            if (!existsLocally || wasCleared) {
+              if (wasCleared) restoredDeletedCount += 1;
+              else addedMissingCount += 1;
+              preparedDaily[dStr] = { ...dayObj, updatedAt: restoreIso };
+              if (state.data._deleted?.dailyMeta) delete state.data._deleted.dailyMeta[dStr];
+            } else {
+              preparedDaily[dStr] = dayObj;
+            }
+          }
+          preparedBackup.dailyMeta = preparedDaily;
+
+          // 非破坏性合并：保留备份之后新增/修改的本机现有记录，同时显式恢复备份中被删/缺失的记录
+          state.data = mergeArchiveData(state.data, preparedBackup, {
+            preferPrimaryOnTie: true,
+            source: 'backup-restore'
+          }).merged;
+
+          const ok = saveData();
+          if (ok) {
+            const recovered = restoredDeletedCount + addedMissingCount;
+            showToast(recovered > 0
+              ? `备份恢复成功：找回 ${recovered} 条记录并保留现有记录（共 ${state.data.dreams.length} 条梦境、${state.data.bedtimeNotes.length} 条小记）`
+              : `备份已核对合并，现有记录已全部保留（共 ${state.data.dreams.length} 条梦境、${state.data.bedtimeNotes.length} 条小记）`);
+          }
           render();
         } catch (e) {
           showToast('备份文件格式有误，无法导入');
