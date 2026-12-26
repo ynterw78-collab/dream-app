@@ -8,7 +8,8 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
-  'Cache-Control': 'no-store'
+  'Cache-Control': 'no-store',
+  'X-Dream-Chat-Version': '2.1'
 };
 
 function jsonResp(data, status = 200) {
@@ -112,6 +113,8 @@ export async function onRequest(context) {
     return jsonResp({ ok: false, code: 'BAD_REQUEST', error: '请求体 JSON 格式错误' }, 400);
   }
 
+  if(!body || typeof body !== 'object' || Array.isArray(body))
+    return jsonResp({ok:false,code:'BAD_REQUEST',error:'请检查请求内容'},400);
   const mode = body.mode || 'interpret';
   let messages = [];
 
@@ -153,7 +156,7 @@ export async function onRequest(context) {
       }
     ];
   } else if (mode === 'bedtime_chat') {
-    const content = (body.content || '').trim();
+    const content = typeof body.content === 'string' ? body.content.trim() : '';
     const mood = body.mood || '';
     if (!content) {
       return jsonResp({ ok: false, code: 'EMPTY_CONTENT', error: '请先写下睡前想法' }, 400);
@@ -239,7 +242,7 @@ export async function onRequest(context) {
       }),
       signal: controller.signal
     };
-    // Retry only connection establishment failures. Never replay a received response.
+    // Allow one fresh connection on a failed fetch. Never replay an HTTP response.
     let upstream;
     for(let attempt=0;attempt<3;attempt++){
       try{
@@ -251,7 +254,8 @@ export async function onRequest(context) {
         const code=err.cause?.code || err.code;
         const connecting=['UND_ERR_CONNECT_TIMEOUT','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ECONNREFUSED'].includes(code)
           || (code==='ETIMEDOUT' && err.cause?.syscall==='connect');
-        const failedTransport=['tidy','dream_draft','bedtime_draft'].includes(mode) && attempt===0 && err.message==='fetch failed';
+        const failedTransport=attempt===0 && err.message==='fetch failed'
+          && (!code || ['ECONNRESET','EPIPE','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(code));
         if((!connecting && !failedTransport) || controller.signal.aborted || attempt===2) throw err;
         await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
       }
@@ -276,7 +280,9 @@ export async function onRequest(context) {
     }
 
     const content = parsedUpstream?.choices?.[0]?.message?.content || '';
-    if(mode==='tidy') return content.trim()?jsonResp({ok:true,mode,reply:content.trim()}):jsonResp({ok:false},502);
+    if(typeof content!=='string' || !content.trim())
+      return jsonResp({ok:false,code:'EMPTY_RESPONSE',error:'本次没有收到有效回复，请稍后重试。'},502);
+    if(mode==='tidy') return jsonResp({ok:true,mode,reply:content.trim()});
     const structured = extractJson(content);
     if(mode==='dream_draft'){
       const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
@@ -313,7 +319,7 @@ export async function onRequest(context) {
       const result = structured ? {
         reply: structured.reply || content,
         organizedPoints: Array.isArray(structured.organizedPoints) ? structured.organizedPoints : [],
-        sleepTip: structured.sleepTip || '把手机调暗，跟随 4 秒吸气、6 秒呼气慢慢放松肩颈。'
+        sleepTip: structured.sleepTip || '轻轻呼气，慢慢放松肩颈。'
       } : {
         reply: content,
         organizedPoints: [],
@@ -348,6 +354,8 @@ export async function onRequest(context) {
         pattern: Array.isArray(structured.pattern) ? structured.pattern.map(n => Math.max(0, parseInt(n, 10) || 0)).slice(0, 12) : fallback.pattern
       } : fallback;
       if (score.scaleNotes.length < 3) score.scaleNotes = fallback.scaleNotes;
+      score.pattern = score.pattern.filter(n=>Number.isInteger(n) && n<score.scaleNotes.length);
+      if (score.pattern.length < 3) score.pattern = fallback.pattern.map(n=>n%score.scaleNotes.length);
       return jsonResp({ ok: true, mode, model, score });
     }
 
