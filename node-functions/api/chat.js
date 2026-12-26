@@ -9,7 +9,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Cache-Control': 'no-store',
-  'X-Dream-Chat-Version': '2.1'
+  'X-Dream-Chat-Version': '2.2'
 };
 
 function jsonResp(data, status = 200) {
@@ -242,21 +242,22 @@ export async function onRequest(context) {
       }),
       signal: controller.signal
     };
-    // Allow one fresh connection on a failed fetch. Never replay an HTTP response.
+    // Start HTTPS calls on a fresh IPv4 socket. If the handshake stalls,
+    // let fetch choose a new route without exhausting the overall deadline.
     let upstream;
     for(let attempt=0;attempt<3;attempt++){
       try{
-        upstream=attempt===1 && endpoint.startsWith('https://')
+        upstream=attempt!==1 && endpoint.startsWith('https://')
           ? await freshConnection(endpoint,options)
           : await fetch(endpoint,options);
         break;
       }catch(err){
         const code=err.cause?.code || err.code;
-        const connecting=['UND_ERR_CONNECT_TIMEOUT','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ECONNREFUSED'].includes(code)
-          || (code==='ETIMEDOUT' && err.cause?.syscall==='connect');
-        const failedTransport=attempt===0 && err.message==='fetch failed'
-          && (!code || ['ECONNRESET','EPIPE','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(code));
-        if((!connecting && !failedTransport) || controller.signal.aborted || attempt===2) throw err;
+        const connecting=['UND_ERR_CONNECT_TIMEOUT','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','ECONNREFUSED','CONNECT_TIMEOUT'].includes(code)
+          || (code==='ETIMEDOUT' && (err.cause?.syscall || err.syscall)==='connect');
+        const failedTransport=attempt===0 && (err.message==='fetch failed' ||
+          ['ECONNRESET','EPIPE','UND_ERR_SOCKET'].includes(code));
+        if(err.responseStarted || (!connecting && !failedTransport) || controller.signal.aborted || attempt===2) throw err;
         await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
       }
     }
@@ -365,7 +366,7 @@ export async function onRequest(context) {
     if (err.name === 'AbortError') {
       return jsonResp({ ok: false, code: 'TIMEOUT', error: '大模型响应超时（超过 75 秒），请稍后重试。' }, 504);
     }
-    return jsonResp({ ok: false, code: 'NETWORK_ERROR', error: `服务端请求大模型失败：${err.message || '网络异常'}` }, 502);
+    return jsonResp({ ok: false, code: 'NETWORK_ERROR', error: 'AI 服务连接暂时中断，请稍后重试。' }, 502);
   }
 }
 
@@ -373,13 +374,28 @@ export async function onRequest(context) {
 async function freshConnection(url,options){
   const {request}=await import('node:https');
   return new Promise((resolve,reject)=>{
+    let started=false;
     const req=request(url,{method:'POST',headers:options.headers,signal:options.signal,agent:false,family:4},res=>{
+      started=true;
+      clearTimeout(handshake);
       const chunks=[];
       res.on('data',chunk=>chunks.push(chunk));
-      res.on('error',reject);
-      res.on('end',()=>resolve(new Response(Buffer.concat(chunks),{status:res.statusCode})));
+      res.on('error',err=>reject(Object.assign(err,{responseStarted:true})));
+      res.on('end',()=>{
+        try{
+          const body=[204,205,304].includes(res.statusCode)?null:Buffer.concat(chunks);
+          resolve(new Response(body,{status:res.statusCode}));
+        }catch(err){reject(Object.assign(err,{responseStarted:true}))}
+      });
     });
-    req.on('error',reject);
+    const handshake=setTimeout(()=>{
+      req.destroy(Object.assign(new Error('Connection timeout'),{code:'CONNECT_TIMEOUT'}));
+    },8000);
+    req.on('socket',socket=>socket.once('secureConnect',()=>clearTimeout(handshake)));
+    req.on('error',err=>{
+      clearTimeout(handshake);
+      reject(Object.assign(err,{responseStarted:started}));
+    });
     req.end(options.body);
   });
 }
