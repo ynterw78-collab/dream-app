@@ -165,6 +165,11 @@ export async function onRequest(context) {
     return jsonResp({ ok: false, code: 'EMPTY_PROMPT', error: '生图描述不能为空' }, 400);
   }
 
+  // 校验参考图格式
+  if (refImageBase64 && !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(refImageBase64)) {
+    return jsonResp({ ok: false, code: 'INVALID_IMAGE_FORMAT', error: '参考图仅支持 JPG / PNG / WebP 格式。' }, 400);
+  }
+
   // 防重复提交检查：同一 taskId 已成功则直接复用结果，避免网络抖动重复扣费
   if (kv) {
     try {
@@ -187,11 +192,6 @@ export async function onRequest(context) {
         createdAt: new Date().toISOString()
       }));
     } catch {}
-  }
-
-  // 校验参考图格式
-  if (refImageBase64 && !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(refImageBase64)) {
-    return jsonResp({ ok: false, code: 'INVALID_IMAGE_FORMAT', error: '参考图仅支持 JPG / PNG / WebP 格式。' }, 400);
   }
 
   const payload = {
@@ -219,9 +219,8 @@ export async function onRequest(context) {
       body: JSON.stringify(payload),
       signal: controller.signal
     });
-    clearTimeout(timer);
-
     const rawText = await upstream.text();
+    clearTimeout(timer);
     let parsed = null;
     try { parsed = JSON.parse(rawText); } catch {}
 

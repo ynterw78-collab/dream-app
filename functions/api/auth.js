@@ -304,6 +304,9 @@ export async function onRequest({ request, env }) {
         return jsonResp({ ok: false, code: 'WRONG_PASSWORD', error: '当前密码验证未通过' }, 401);
       }
 
+      if (newPassword && (newPassword.length < 6 || newPassword.length > 64)) {
+        return jsonResp({ ok: false, code: 'INVALID_PASSWORD', error: '新密码长度需为 6~64 位' }, 400);
+      }
       const oldPhone = resolved.user.phone;
       if (newPhone && newPhone !== oldPhone) {
         if (!isValidChinaPhone(newPhone)) {
@@ -319,9 +322,6 @@ export async function onRequest({ request, env }) {
       }
 
       if (newPassword) {
-        if (newPassword.length < 6 || newPassword.length > 64) {
-          return jsonResp({ ok: false, code: 'INVALID_PASSWORD', error: '新密码长度需为 6~64 位' }, 400);
-        }
         const newSalt = randomHex(16);
         resolved.user.salt = newSalt;
         resolved.user.passHash = await hashPassword(newPassword, newSalt);

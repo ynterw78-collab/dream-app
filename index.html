@@ -1558,6 +1558,58 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 .compose button,.compose select{margin-top:10px}
 @media(max-width:359px){.nightPlayer{padding-inline:13px}.nightTop{font-size:15px}.nightPlayer .sleepPick{padding-inline:7px}}
 .wakeBox textarea{font-size:17px}
+    /* Shared small-screen layout */
+    html {scroll-padding-bottom:calc(106px + var(--safe-bottom))}
+    .app-shell,.modal-sheet,.toast {overflow-wrap:anywhere}
+    .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-2>*,.section-head>div,.sub-nav>*,.entryTools>*,.btn-row>*,.hero-brand>div,.chat-composer textarea,input,select{min-width:0}
+    .grid-2 .btn,.btn-row .btn,.section-head .btn{white-space:normal;line-height:1.45;text-wrap:balance}
+    .section-head>.btn{flex-shrink:0}
+    .btn-sm,.chip,.back-btn,.seg-tab{min-height:36px}
+    .close-x{flex-shrink:0;width:38px;height:38px}
+    .modal-sheet{max-height:min(90dvh,calc(100% - 8px));overscroll-behavior:contain}
+    body:has(.modal-backdrop.open){overflow:hidden}
+    .modal-head{position:sticky;top:-18px;margin:-18px -18px 10px;padding:13px 18px 10px;background:#f4f8ff;z-index:8}
+    .toast{width:max-content;max-width:min(90vw,450px);border-radius:18px}
+    .cal-weekdays,.cal-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+    .cal-cell{min-width:0}
+    .cal-day-row{letter-spacing:0}
+    .cal-marks{flex-direction:column;gap:1px;line-height:1.2;letter-spacing:0;white-space:nowrap}
+    .cal-sleep-tag{font-size:9px;font-variant-numeric:tabular-nums}
+    .cal-head .btn{white-space:nowrap}
+    .cal-legend{flex-wrap:wrap;row-gap:4px}
+    #selectedArchive{scroll-margin-top:12px}
+    .dream-item:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #558cfa;outline-offset:2px}
+    .entryTools{flex-wrap:wrap;justify-content:flex-start}
+    .entryTools .entrySmartBtn{min-height:38px}
+    .entryBox:has(.entryMic.live) small:not(:empty){overflow:auto;max-height:40px}
+    .gen-stage>div{max-width:100%}
+    .gen-stage .btn{min-height:38px}
+    .brand-sub,.brand-title,.status-pill{white-space:nowrap}
+    .brand-sub{overflow:hidden;text-overflow:ellipsis}
+    .status-pill{min-height:32px}
+    .nav-btn{min-width:0;white-space:nowrap}
+    @media(max-width:480px){
+      input:not([type=range]):not([type=checkbox]):not([type=file]),textarea,select:not(.sleepPick select){font-size:16px!important}
+      .cal-month-title{flex-wrap:wrap;justify-content:center;gap:4px}
+    }
+    @media(max-width:365px){
+      .hero-header{gap:5px}.hero-brand{gap:6px}.brand-title{font-size:15px}
+      .brand-sub{font-size:10px;letter-spacing:0}
+      .status-pill{font-size:10.5px;padding:5px 8px}
+      .cal-card{padding-inline:10px}.cal-grid,.cal-weekdays{gap:4px}
+      .cal-day-num{font-size:12px}.cal-today-dot{padding:0 1px;font-size:8px}
+      .cal-day-row{gap:1px}.cal-marks{font-size:9px}
+      .cal-summary-bar{font-size:11px;padding-inline:6px}
+      .cal-month-title{font-size:14px}.cal-head .btn{padding-inline:8px}
+      .sub-nav{flex-wrap:wrap;gap:6px}.seg-tab{padding-inline:10px}
+      .btn-row .btn,.grid-2 .btn{font-size:13px;padding-inline:8px}
+      .section-head{gap:6px}.section-head>.btn{padding-inline:9px}
+      .entryTools span{display:none}.entryTools .entrySmartBtn{width:100%}
+      .cal-legend{gap:4px;font-size:10px}
+    }
+    @media(max-height:500px){.modal-backdrop{padding:5px}.modal-sheet{max-height:96dvh}.bottom-nav{padding-block:2px;bottom:3px}.nav-btn{padding-block:3px}}
+    @media(prefers-reduced-motion:reduce){.dream-bg *,.dream-item,.card,.paperFlight{animation:none!important}}
   </style>
 </head>
 <body>
@@ -1633,7 +1685,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
   <!-- 通用弹窗 -->
   <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
-    <div class="modal-sheet" role="dialog" aria-modal="true">
+    <div class="modal-sheet" role="dialog" aria-labelledby="modalTitle" aria-modal="true">
       <div class="modal-head">
         <h2 class="modal-title" id="modalTitle">提示</h2>
         <button class="close-x" onclick="closeModal()" aria-label="关闭">×</button>
@@ -1654,6 +1706,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       set(key, val) { localStorage.setItem(key, val); },
       remove(key) { try { localStorage.removeItem(key); } catch {} }
     };
+    const visitPrefs={
+      get(key){try{return sessionStorage.getItem(key)}catch{return null}},
+      set(key,val){try{sessionStorage.setItem(key,val)}catch{}}
+    };
+    function listPref(key){
+      try{const v=JSON.parse(StorageAdapter.get(key)||'[]');return Array.isArray(v)?v:[]}catch{return []}
+    }
+    function setPref(key,value){
+      try{StorageAdapter.set(key,value)}catch{showToast('浏览器未允许保存偏好设置')}
+    }
     const ApiAdapter = {
       async requestJson(url, options = {}) {
         const res = await fetch(url, options);
@@ -1994,7 +2056,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
         if (kind === 'dreams') {
           combined.interpretations = { ...(loser.interpretations || {}), ...(winner.interpretations || {}) };
-          if (combined.cover && !combined.coverBackup && loser.coverBackup) {
+          if (combined.cover && combined.cover === loser.cover && !combined.coverBackup && loser.coverBackup) {
             combined.coverBackup = loser.coverBackup;
           }
         } else if (kind === 'bedtimeNotes') {
@@ -2169,7 +2231,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(), // 0-11
       selectedDate: null, // 初始未选择日期，严格不展示下方档案编辑区
-      apiBase: localStorage.getItem(CONFIG_KEY) || '',
+      apiBase: StorageAdapter.get(CONFIG_KEY) || '',
       health: null,
       healthChecked: false,
       circlePosts: [],
@@ -2178,7 +2240,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       circleLoading: false,
       circleError: '',
       circleFilter: 'all', // 'all' | 'dream' | 'bedtime'
-      likedIds: JSON.parse(localStorage.getItem(LIKED_KEY) || '[]'),
+      likedIds: listPref(LIKED_KEY),
       clientId: getOrCreateClientId(),
       auth: {
         token: StorageAdapter.get(AUTH_TOKEN_KEY) || '',
@@ -2329,7 +2391,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       } catch {}
     });
 
+    function cloudProgress(message){
+      state.auth.progress=message;
+      const badge=document.getElementById('archiveProgress');
+      if(badge)badge.textContent=message;
+      const daily=document.getElementById('calAutoSaveStatus');
+      if(daily&&daily.textContent.includes('等待云同步'))daily.textContent=message;
+    }
     function scheduleCloudSync() {
+      cloudProgress('已保存到本机，等待云同步');
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(() => {
         syncArchiveToCloud(true);
@@ -2342,6 +2412,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         return false;
       }
       const reqToken = state.auth.token;
+      const revisionAtSend=localWriteVersion;
       try {
         const payload = { action: 'sync_save', archive: state.data };
         if (Number.isInteger(state.auth.cloudRevision)) {
@@ -2362,6 +2433,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if (res.ok && data.ok) {
           if (Number.isInteger(data.revision)) state.auth.cloudRevision = data.revision;
           state.auth.syncedAt = data.syncedAt || new Date().toISOString();
+          if(localWriteVersion===revisionAtSend)cloudProgress('已同步至云端');
           state.auth.syncConflictMsg = '';
           if (!silent) {
             showToast('个人档案已同步至云端');
@@ -2378,14 +2450,17 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           if (attempt < 1) {
             return await window.syncArchiveToCloud(silent, attempt + 1);
           }
+          cloudProgress('档案已合并到本机，等待重试');
           state.auth.syncConflictMsg = '云端档案正被其他设备更新，已合并最新云端内容并保留本机改动，请稍后点「立即同步档案」重试。';
           showToast('云端档案有并发更新，已先合并保存至本机');
           render();
           return false;
         }
 
+        cloudProgress(res.status===401?'登录已过期，记录暂存本机':'尚未同步，请检查网络或档案大小后重试');
         if (!silent) showToast(data.error || '云端同步暂未成功');
       } catch {
+        if(state.auth.token===reqToken)cloudProgress('网络波动，档案已先保存在本机');
         if (!silent) showToast('网络波动，档案已先保存在本机');
       }
       return false;
@@ -2442,7 +2517,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const reqToken = state.auth.token;
       if (!reqToken) {
         state.auth.checked = true;
-        const skipped = sessionStorage.getItem(SKIP_AUTH_KEY);
+        const skipped = visitPrefs.get(SKIP_AUTH_KEY);
         if (!skipped) {
           setTimeout(() => {
             if (!state.auth.user && !document.getElementById('modalBackdrop')?.classList.contains('open')) {
@@ -2548,7 +2623,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.skipAuthLogin = function() {
-      try { sessionStorage.setItem(SKIP_AUTH_KEY, '1'); } catch {}
+      try { visitPrefs.set(SKIP_AUTH_KEY, '1'); } catch {}
       closeModal();
       showToast('已跳过登录进入体验模式，可随时在「我的」登录保存档案');
     };
@@ -2586,12 +2661,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
         state.auth.token = data.token;
         state.auth.user = data.user;
-        state.auth.syncedAt = new Date().toISOString();
+        state.auth.progress='';
+        state.auth.syncedAt = data.archive?.syncedAt || '';
         state.auth.syncConflictMsg = '';
         if (Number.isInteger(data.revision)) state.auth.cloudRevision = data.revision;
         updateServerClockOffset(data.serverTime);
         StorageAdapter.set(AUTH_TOKEN_KEY, data.token);
-        try { sessionStorage.setItem(SKIP_AUTH_KEY, '1'); } catch {}
+        try { visitPrefs.set(SKIP_AUTH_KEY, '1'); } catch {}
 
         if (mode === 'register') {
           state.data.profile.nickname = data.user.nickname || state.data.profile.nickname;
@@ -2686,6 +2762,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const tok = state.auth.token;
       state.auth.token = '';
       state.auth.user = null;
+      state.auth.progress='';
       state.auth.syncedAt = '';
       state.auth.cloudRevision = null;
       state.auth.syncConflictMsg = '';
@@ -2703,6 +2780,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       render();
     };
 
+    function coverPreview(d){
+      return d?.coverBackup || getDreamCoverSrc(d);
+    }
     function getDreamCoverSrc(d) {
       return (d && (d.cover || d.coverBackup)) || '';
     }
@@ -2734,9 +2814,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           const c = document.createElement('canvas');
           c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
-          const backup = c.toDataURL('image/jpeg', 0.80);
+          let backup = c.toDataURL('image/jpeg', 0.80);
+          if(backup.length>=180000)backup=c.toDataURL('image/jpeg',0.56);
+          if(backup.length>=180000){
+            c.width=Math.round(w*.6);c.height=Math.round(h*.6);
+            c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+            backup=c.toDataURL('image/jpeg',0.65);
+          }
           const d = state.data.dreams.find(x => x.id === dreamId);
-          if (d && backup.length < 180000) {
+          if (d && d.cover === url && backup.length < 180000) {
             d.coverBackup = backup;
             d.updatedAt = nowIso();
             saveData();
@@ -2750,6 +2836,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const d = state.data.dreams.find(x => x.id === dreamId);
       if (d && d.coverBackup && imgEl.src !== d.coverBackup) {
         imgEl.src = d.coverBackup;
+      }else{
+        imgEl.onerror=null;
+        imgEl.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(DEFAULT_THUMB_SVG.trim().replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+        imgEl.alt='原图已失效或加载失败';
+        if(!imgEl.closest('.dream-thumb'))imgEl.insertAdjacentHTML('afterend','<div class="notice-box">原图暂时无法加载，请查询任务或更换封面。</div>');
       }
     };
 
@@ -2790,6 +2881,19 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       document.getElementById('modalBackdrop').classList.remove('open');
     }
     window.closeModal = closeModal;
+    document.addEventListener('keydown',e=>{
+      const modal=document.getElementById('modalBackdrop');
+      if(!modal.classList.contains('open'))return;
+      if(e.key==='Escape'&&!e.isComposing){e.preventDefault();closeModal()}
+      if(e.key==='Tab'){
+        const list=[...modal.querySelectorAll('button,input,select,textarea,summary,a[href]')].filter(el=>!el.disabled&&el.getClientRects().length);
+        const first=list[0],last=list[list.length-1];
+        if(!first)return;
+        if(!modal.contains(document.activeElement)||document.activeElement===(e.shiftKey?first:last)){
+          e.preventDefault();(e.shiftKey?last:first).focus()
+        }
+      }
+    });
 
     // ==================== 服务端健康检测 ====================
     window.checkHealth = async function checkHealth(silent = true) {
@@ -3093,7 +3197,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         voices=(synth?.getVoices?.()||[]).filter(v=>/^(zh[-_](CN|Hans)|cmn|zh$)/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a));
         picker.replaceChildren(new Option('自动选择',''));
         for(const v of voices)picker.add(new Option(v.name,v.voiceURI));
-        picker.value=localStorage.getItem('dreamGuideVoice')||'';
+        picker.value=StorageAdapter.get('dreamGuideVoice')||'';
         if(picker.selectedIndex<0)picker.selectedIndex=0;
         picker.parentElement.hidden=!voices.length;
       }
@@ -3108,7 +3212,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         active=u;try{synth.speak(u)}catch{active=null}
       }
       refresh();synth?.addEventListener?.('voiceschanged',refresh);
-      picker.onchange=()=>{stop();localStorage.setItem('dreamGuideVoice',picker.value)};
+      picker.onchange=()=>{stop();setPref('dreamGuideVoice',picker.value)};
       sample.onclick=()=>{stop();speak('慢慢地，松开肩膀。让呼吸，回到自己的节奏。')};
       root.querySelector('.guideTune').hidden=!enabled;
       return {enabled,speak,stop,dispose(){stop();synth?.removeEventListener?.('voiceschanged',refresh)}};
@@ -3181,10 +3285,10 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       $('#still').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const guide=guideVoice(voice,dlg);
       $('#talk').disabled=!guide.enabled;
-      $('#talk').checked=guide.enabled&&localStorage.getItem('dreamGuideOn')!=='off';
+      $('#talk').checked=guide.enabled&&StorageAdapter.get('dreamGuideOn')!=='off';
       $('#talk').onchange=()=>{
         const on=$('#talk').checked;
-        localStorage.setItem('dreamGuideOn',on?'on':'off');
+        setPref('dreamGuideOn',on?'on':'off');
         if(!on)guide.stop();
         else if(running)guide.speak(msg.textContent);
       };
@@ -3290,9 +3394,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if(!text){showEntryFieldError(id,'请先输入或口述内容，再让 AI 整理填写');return}
       clearEntryFieldError(id);
       if(text.length>4000){if(status)status.textContent='内容超过 4000 字，请精简后再整理';return}
-      if(!sessionStorage.getItem('smartFillOK')&&sessionStorage.getItem('journalAI')!=='on'){
+      if(!visitPrefs.get('smartFillOK')&&visitPrefs.get('journalAI')!=='on'){
         if(!confirm('将当前文字发给 AI 整理并提取已提及的字段（未提及的不猜），整理后你可审阅修改再保存。是否继续？'))return;
-        sessionStorage.setItem('smartFillOK','1');
+        visitPrefs.set('smartFillOK','1');
       }
       organizeEntry(ta);
     };
@@ -3300,11 +3404,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if(listening){listening.stopInput?listening.stopInput():listening.stop();return}
       const ta=document.getElementById(id), initial=!ta.value.trim();
       if(state.audio.playing)SoundEngine.stop(true);
-      let auto=initial&&sessionStorage.getItem('journalAI')!=='off';
-      if(auto&&!sessionStorage.getItem('journalAI')){
+      let auto=initial&&visitPrefs.get('journalAI')!=='off';
+      if(auto&&!visitPrefs.get('journalAI')){
         auto=confirm('结束后，将转写的文字发给 AI 整理为草稿？取消则仅转写。浏览器可能通过语音服务识别声音，应用不保存录音。');
-        sessionStorage.setItem('journalAI',auto?'on':'off');
-        if(auto){sessionStorage.setItem('speechOK','1');sessionStorage.setItem('smartFillOK','1')}
+        visitPrefs.set('journalAI',auto?'on':'off');
+        if(auto){visitPrefs.set('speechOK','1');visitPrefs.set('smartFillOK','1')}
       }
       const actions=document.querySelectorAll('.entryActions button');
       const lock=on=>actions.forEach(b=>b.disabled=on);
@@ -3455,9 +3559,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const input=document.getElementById(id),status=btn.parentElement.lastElementChild;
       if(!input||input.disabled)return;const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(!Speech||!window.isSecureContext){status.textContent='请使用键盘上的麦克风听写';input.focus();return}
-      if(!sessionStorage.getItem('speechOK')){
+      if(!visitPrefs.get('speechOK')){
         if(!confirm('浏览器可能将声音发送至语音识别服务。梦册不保存录音，是否继续？'))return;
-        sessionStorage.setItem('speechOK','1');
+        visitPrefs.set('speechOK','1');
       }
       let rec;try{rec=new Speech()}catch{status.textContent='请使用键盘听写';input.focus();return}
       let start=0,clock=null,heard=false,started=false,stopping=false,closed=false;
@@ -3549,6 +3653,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         }
         interim=tail;
         status.textContent=interim;
+        status.scrollTop=status.scrollHeight;
       };
       rec.onerror=e=>{
         if(closed||listening!==rec)return;
@@ -3591,11 +3696,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     const favoriteKey=()=> 'moonFav.'+(state.auth.user?.userId||'guest');
-    const favorites=()=>JSON.parse(localStorage.getItem(favoriteKey())||'[]');
+    const favorites=()=>listPref(favoriteKey());
     let shelf=0;
     window.setShelf=n=>{shelf=n;render()};
     window.favorite=i=>{
-      const a=favorites();localStorage.setItem(favoriteKey(),JSON.stringify(a.includes(i)?a.filter(v=>v!==i):[...a,i]));render();
+      const a=favorites();setPref(favoriteKey(),JSON.stringify(a.includes(i)?a.filter(v=>v!==i):[...a,i]));render();
     };
 
     function updateMini(){
@@ -3607,6 +3712,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     // ==================== 导航切换 ====================
     window.goTab = function(tab) {
       flushDailyAutoSave();
+      state.detailCalendarDate=null;
       state.tab = tab;
       state.subView = null;
       document.querySelectorAll('.nav-btn').forEach(b => {
@@ -3677,11 +3783,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
 
       return list.map(d => {
-        const coverSrc = getDreamCoverSrc(d);
+        const coverSrc = coverPreview(d);
         return `
-        <article class="dream-item" onclick="openDreamDetail('${d.id}')">
+        <article class="dream-item" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="openDreamDetail('${d.id}')">
           <div class="dream-thumb">
-            ${coverSrc ? `<img src="${coverSrc}" alt="梦境封面" onerror="onCoverImgError(this,'${d.id}')" />` : DEFAULT_THUMB_SVG}
+            ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="梦境封面" onerror="onCoverImgError(this,'${d.id}')" />` : DEFAULT_THUMB_SVG}
           </div>
           <div class="dream-meta">
             <span class="dream-date-tag">${escapeHtml(d.date)}</span>
@@ -3824,14 +3930,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
       return `
         <div class="sub-nav">
-          <button class="back-btn" onclick="backToDreamList()">← 返回梦册</button>
-          <span class="badge badge-white">本机私密保存</span>
+          <button class="back-btn" onclick="backToDreamList()">← ${state.detailCalendarDate?"返回每日档案":"返回梦册"}</button>
+          <span class="badge badge-white">${state.auth.user?'个人档案':'仅存本机'}</span>
         </div>
 
         <section class="card">
           ${coverSrc ? `
             <div style="margin-bottom:14px;border-radius:16px;overflow:hidden;position:relative;background:#163067;">
-              <img src="${coverSrc}" alt="梦境封面" style="width:100%;max-height:320px;object-fit:cover;display:block;cursor:pointer;" onerror="onCoverImgError(this,'${d.id}')" onclick="previewDreamCover('${d.id}')" />
+              <img src="${escapeHtml(coverSrc)}" alt="梦境封面" style="width:100%;max-height:320px;object-fit:cover;display:block;cursor:pointer;" onerror="onCoverImgError(this,'${d.id}')" onclick="previewDreamCover('${d.id}')" />
               <div style="position:absolute;bottom:8px;right:8px;display:flex;gap:6px;">
                 <button class="btn btn-white btn-sm" onclick="shareDreamCover('${d.id}', false)">保存封面</button>
               </div>
@@ -3948,6 +4054,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.backToDreamList = function() {
+      if(state.detailCalendarDate){
+        const date=state.detailCalendarDate;
+        goTab('calendar');
+        selectCalendarDate(date);
+        return;
+      }
       state.subView = null;
       render();
     };
@@ -4306,7 +4418,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         closeModal();
         if (ok) {
           const restoring = !state.auth.user && Boolean(state.auth.token && !state.auth.checked);
-          showToast(state.auth.user ? '已保存梦境并同步云端档案' : (restoring ? '已保存在本机，正在恢复登录并同步云端…' : '已暂存到本机梦册，日历已同步'));
+          showToast(state.auth.user ? '梦境已保存到本机，等待云同步' : (restoring ? '已保存在本机，正在恢复登录并同步云端…' : '已暂存到本机梦册，日历已同步'));
         }
         render();
       };
@@ -4501,7 +4613,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     window.executeInterpret = async function(dreamId, pKey) {
       const extra=document.getElementById('extraDream')?.value.trim()||'';
       closeModal();
-      const d = state.data.dreams.find(x => x.id === dreamId);
+      let d = state.data.dreams.find(x => x.id === dreamId);
       if (!d) return;
 
       const attachedTexts = state.data.bedtimeNotes
@@ -4539,6 +4651,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           `);
           return;
         }
+        const latest=state.data.dreams.find(item=>item.id===dreamId);
+        if(!latest||latest.content!==d.content){
+          if(document.getElementById('modalTitle').textContent==='正在生成解读…')closeModal();
+          showToast('梦境已变更，请重新解读');return;
+        }
+        d=latest;
         d.interpretations = d.interpretations || {};
         d.interpretations[pKey] = {
           ...data.result,
@@ -4547,10 +4665,10 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           feedback: ''
         };
         d.updatedAt = nowIso();
-        saveData();
-        closeModal();
-        showToast('解读已生成并保存在本机');
-        render();
+        const persisted=saveData();
+        if(document.getElementById('modalTitle').textContent==='正在生成解读…')closeModal();
+        if(persisted)showToast('解读已生成并保存在本机');
+        if(state.subView==='interpret'&&state.activeDreamId===dreamId)render();
       } catch (err) {
         openModal('网络连接异常', `
           <div class="notice-box danger">无法连接到服务端接口 <code>/api/chat</code>：${escapeHtml(err.message)}。<br/>若您正直接打开本地 HTML 文件，请先按 README 部署至腾讯云 EdgeOne Pages。</div>
@@ -4560,7 +4678,25 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     // ==================== 3. 梦境画室与即梦生图 ====================
+    const pendingArtwork=new Map();
+    function attachArtwork(id,taskId,imageUrl,previousUrl,previousTask){
+      const current=state.data.dreams.find(item=>item.id===id);
+      if(!current || current.cover!==previousUrl && current.cover!==imageUrl || current.lastImageTaskId!==previousTask && current.lastImageTaskId!==taskId)return false;
+      if(current.cover!==imageUrl)current.coverBackup='';
+      current.cover=imageUrl;
+      current.lastImageTaskId=taskId;
+      current.updatedAt=nowIso();
+      if(!saveData())return false;
+      cacheCoverBackup(id,imageUrl);
+      return true;
+    }
     window.openStudioView = function(dreamId) {
+      if(!state.data.dreams.some(x=>x.id===dreamId)){showToast('未找到该梦境');return}
+      if(pendingArtwork.has(dreamId)){
+        state.activeDreamId=dreamId;state.subView='studio';
+        state.studioState=pendingArtwork.get(dreamId);render();window.scrollTo(0,0);return;
+      }
+      state.studioState={status:'idle',taskId:'',message:'',submittedPrompt:'',resultUrl:'',refImageBase64:'',ratio:'3:4'};
       state.activeDreamId = dreamId;
       state.subView = 'studio';
       const d = state.data.dreams.find(x => x.id === dreamId);
@@ -4634,18 +4770,20 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
               <div style="font-size:12.5px;opacity:0.9;">${escapeHtml(st.message || '正在通过服务端安全代理请求火山方舟 Seedream')}</div>
               ${st.taskId ? `<div style="font-size:11.5px;margin-top:8px;opacity:0.85;">任务号：${escapeHtml(st.taskId)}</div>` : ''}
             ` : st.resultUrl ? `
-              <img src="${st.resultUrl}" alt="梦境生成画面" onclick="previewStudioResult()" style="cursor:pointer;" />
+              <img src="${escapeHtml(st.resultUrl)}" onerror="onCoverImgError(this,'${d.id}')" alt="梦境生成画面" onclick="previewStudioResult()" style="cursor:pointer;" />
               <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
                 <button class="btn btn-white btn-sm" onclick="previewStudioResult()">全屏预览</button>
-                <button class="btn btn-white btn-sm" onclick="shareStudioResult(false)">保存到相册/下载</button>
+                <button class="btn btn-white btn-sm" onclick="shareStudioResult(false)">保存图片</button>
+                ${navigator.share?'<button class="btn btn-white btn-sm" onclick="shareStudioResult(true)">分享</button>':''}
               </div>
             ` : `
               <div style="font-size:34px;margin-bottom:6px;">🌕</div>
-              <div style="font-weight:500;">填写下方梦境画面模板，确认后开始绘制</div>
-              <div style="font-size:12px;opacity:0.85;margin-top:4px;">支持参考图 · 生成成功后自动设为本梦境封面</div>
+              <div style="font-weight:500;">确认画面描述，开始绘制</div>
+              <div style="font-size:12px;opacity:0.85;margin-top:4px;">可以添加参考图</div>
             `}
           </div>
 
+          ${st.status==='succeeded'&&st.message?`<p class="muted" role="status">${escapeHtml(st.message)}</p>`:''}
           ${st.status === 'failed' ? `
             <div class="notice-box danger">
               <strong>生成失败：</strong>${escapeHtml(st.message)}
@@ -4661,7 +4799,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
           <!-- 查询已有任务（防重复提交） -->
           <div style="display:flex;gap:8px;margin-bottom:14px;">
-            <input type="text" id="queryTaskInput" placeholder="输入已有任务编号查询结果（防重复提交）" value="${escapeHtml(st.taskId)}" style="flex:1;font-size:13px;" />
+            <input type="text" id="queryTaskInput" aria-label="生图任务编号" placeholder="输入任务编号" value="${escapeHtml(st.taskId)}" style="flex:1;font-size:13px;" />
             <button class="btn btn-soft btn-sm" style="white-space:nowrap;" onclick="queryExistingImageTask()">查询任务</button>
           </div>
 
@@ -4741,6 +4879,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.handleRefImageUpload = function(input) {
+      const studio=state.studioState;
+      const ticket=studio.fileTicket=Symbol();
       const file = input.files?.[0];
       if (!file) return;
       if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
@@ -4767,7 +4907,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           const c = document.createElement('canvas');
           c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
-          state.studioState.refImageBase64 = c.toDataURL('image/jpeg', 0.85);
+          if(studio!==state.studioState||studio.fileTicket!==ticket||state.subView!=='studio')return;
+          studio.refImageBase64 = c.toDataURL('image/jpeg', 0.85);
           showToast('参考图已加载并优化体积');
           render();
         };
@@ -4778,6 +4919,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.clearRefImage = function() {
+      state.studioState.fileTicket=null;
       state.studioState.refImageBase64 = '';
       render();
     };
@@ -4821,8 +4963,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const prompt = (st.customPrompt || '').trim();
       const newTaskId = `dream_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
+      if(!d||!prompt||pendingArtwork.has(d.id))return;
+      const previousUrl=d.cover;
+      pendingArtwork.set(d.id,st);
+      const visible=()=>state.studioState===st && state.activeDreamId===d.id && state.subView==='studio';
       st.status = 'queued';
-      st.taskId = newTaskId;
+      st.check=null;st.taskId = newTaskId;
       st.submittedPrompt = prompt;
       st.message = '已生成唯一防重任务号，正在向云端安全代理排队提交…';
       if (d) {
@@ -4839,6 +4985,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         else window.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
+      const controller=new AbortController();
+      const deadline=setTimeout(()=>controller.abort(),95000);
       const genStatusTimer = setTimeout(() => {
         if (state.studioState.status === 'queued' && state.studioState.taskId === newTaskId) {
           state.studioState.status = 'generating';
@@ -4849,6 +4997,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
       try {
         const res = await fetch(apiUrl('/api/image'), {
+          signal:controller.signal,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4863,28 +5012,22 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
         if (!res.ok || !data.ok || !data.task?.imageUrl) {
           st.status = 'failed';
-          st.message = data.error || '服务端代理未连接或未配置生图环境变量。';
-          render();
+          st.message = data.error || '画面生成失败，请查询任务状态';
+          if(visible())render();
           return;
         }
 
         st.status = 'succeeded';
         st.resultUrl = data.task.imageUrl;
-        st.message = data.reused ? '已复用已有任务结果，未重复扣费' : '绘制完成，已自动设为本梦境封面';
-        if (d) {
-          d.cover = data.task.imageUrl;
-          d.lastImageTaskId = data.task.taskId || newTaskId;
-          d.updatedAt = nowIso();
-          saveData();
-          cacheCoverBackup(d.id, data.task.imageUrl);
-        }
-        showToast('梦境画面已生成并设为封面');
-        render();
+        const saved=attachArtwork(d.id,newTaskId,data.task.imageUrl,previousUrl,newTaskId);
+        st.message=saved?'画面已设为梦册封面':'画面已生成，但未覆盖当前档案。可下载图片或查询任务。';
+        if(visible()){showToast(st.message);render()}
       } catch (err) {
-        clearTimeout(genStatusTimer);
-        st.status = 'failed';
-        st.message = `连接生图接口失败：${err.message}。若怀疑已提交成功，可点击「查询任务」核对结果。`;
-        render();
+        st.status='failed';
+        st.message='暂时无法确认生成结果，请先查询任务，避免重复扣费。';
+        if(visible())render();
+      } finally {
+        clearTimeout(deadline);clearTimeout(genStatusTimer);pendingArtwork.delete(d.id);
       }
     };
 
@@ -4892,30 +5035,36 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const input = document.getElementById('queryTaskInput');
       const taskId = (input?.value || '').trim();
       if (!taskId) { showToast('请输入要查询的任务编号'); return; }
+      const studio=state.studioState, id=state.activeDreamId;
+      const record=state.data.dreams.find(x=>x.id===id);
+      if(!record||pendingArtwork.has(id)){showToast('当前任务仍在提交，请稍后查询');return}
+      const oldCover=record.cover,oldTask=record.lastImageTaskId;
+      const check=studio.check=Symbol();
       showToast('正在查询任务状态…');
       try {
         const res = await fetch(apiUrl(`/api/image?taskId=${encodeURIComponent(taskId)}`));
         const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
-        if (!res.ok || !data.ok) {
+        if(studio!==state.studioState||state.activeDreamId!==id||state.subView!=='studio'||studio.check!==check||pendingArtwork.has(id))return;
+        if (!res.ok || !data.ok || !data.task || data.task.taskId!==taskId) {
           showToast(data.error || '未查到该任务');
           return;
         }
         const task = data.task;
-        state.studioState.taskId = task.taskId;
-        state.studioState.submittedPrompt = task.prompt || '';
+        studio.taskId = task.taskId;
+        studio.submittedPrompt = task.prompt || '';
         if (task.status === 'succeeded' && task.imageUrl) {
-          state.studioState.status = 'succeeded';
-          state.studioState.resultUrl = task.imageUrl;
-          state.studioState.message = '已找回历史任务结果并设为梦境封面';
-          const d = state.data.dreams.find(x => x.id === state.activeDreamId);
-          if (d) { d.cover = task.imageUrl; d.updatedAt = nowIso(); saveData(); cacheCoverBackup(d.id, task.imageUrl); }
-          showToast('已找回生成结果并更新封面');
+          studio.status = 'succeeded';
+          studio.resultUrl = task.imageUrl;
+          const saved=attachArtwork(id,taskId,task.imageUrl,oldCover,oldTask);
+          studio.message=saved?'已找回画面并更新封面':'已找回画面，未覆盖当前档案';
+          showToast(studio.message);
         } else if (task.status === 'running') {
-          state.studioState.status = 'generating';
-          state.studioState.message = '该任务仍在生成中，请稍后再查询。';
+          const elapsed=Date.now()-Date.parse(task.createdAt||'');
+          studio.status=elapsed>120000?'failed':'generating';
+          studio.message=elapsed>120000?'原任务未能及时返回，请先确认状态。重新生成可能再次扣费。':'该任务仍在生成中，请稍后再查询。';
         } else {
-          state.studioState.status = 'failed';
-          state.studioState.message = task.error || '该任务此前执行失败。';
+          studio.status = 'failed';
+          studio.message = task.error || '该任务此前执行失败。';
         }
         render();
       } catch (err) {
@@ -5148,7 +5297,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if (!silent) {
           if (ok) {
             const restoring = !state.auth.user && Boolean(state.auth.token && !state.auth.checked);
-            showToast(state.auth.user ? '已保存睡前小记并同步云端' : (restoring ? '已保存在本机，正在恢复登录并同步云端…' : '已暂存睡前小记并同步至日历'));
+            showToast(state.auth.user ? '小记已保存到本机，等待云同步' : (restoring ? '已保存在本机，正在恢复登录并同步云端…' : '已暂存睡前小记并同步至日历'));
           }
           render();
         }
@@ -5310,18 +5459,18 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           })
         });
         const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
-        if (!res.ok || !data.ok) {
-          n.chatHistory.push({ role: 'assistant', content: `暂时没连上 AI 服务（${data.error || '请稍后再试'}），不过刚才的话已经帮你保存在本机了。`, createdAt: new Date().toISOString() });
-        } else {
-          n.chatHistory.push({ role: 'assistant', content: data.reply, createdAt: new Date().toISOString() });
+        if(!res.ok||!data.ok||!data.reply)throw Error('no reply');
+        const current=state.data.bedtimeNotes.find(item=>item.id===n.id);
+        if(current){
+          current.chatHistory=mergeChatHistory(current.chatHistory,[{role:'assistant',content:data.reply,createdAt:nowIso()}]);
+          current.updatedAt=nowIso();
+          saveData();
         }
-      } catch (err) {
-        n.chatHistory.push({ role: 'assistant', content: `网络有些波动（${err.message}），刚才的话已保存在本机。`, createdAt: new Date().toISOString() });
-      } finally {
-        state.bedtimeChatSending = false;
-        saveData();
-        render();
-        scrollBedtimeChatBottom();
+      }catch{
+        showToast('AI 暂未回应，请稍后重试');
+      }finally{
+        state.bedtimeChatSending=false;
+        if(state.subView==='bedtimeChat'){render();scrollBedtimeChatBottom()}
       }
     };
 
@@ -5382,8 +5531,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           `);
           return;
         }
-        n.aiReply = data.result;
-        saveData();
+        const latest=state.data.bedtimeNotes.find(x=>x.id===id);
+        if(!latest||latest.content!==n.content){showToast('小记已变更，请重新生成');return}
+        latest.aiReply = data.result;
+        latest.updatedAt=nowIso();
+        if(!saveData())return;
         showToast('AI 睡前回应已保存');
         render();
       } catch (err) {
@@ -5424,7 +5576,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if (hasSleep) { sleepSum += Number(agg.meta.sleepHours); sleepDays += 1; }
 
         const coverDream = agg.dreams.find(x => Boolean(getDreamCoverSrc(x)));
-        const coverSrc = coverDream ? getDreamCoverSrc(coverDream) : '';
+        const coverSrc = coverDream ? coverPreview(coverDream) : '';
         const isToday = dStr === today;
         const isSelected = dStr === state.selectedDate;
         const phaseGlyph = getLunarPhaseGlyph(y, m, day);
@@ -5465,7 +5617,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const agg = getDayAggregate(dStr);
         const meta = agg.meta;
         archiveSection = `
-          <section class="card">
+          <section id="selectedArchive" class="card">
             <div class="section-head">
               <div>
                 <h2 class="section-title">${escapeHtml(dStr)} 每日档案</h2>
@@ -5540,7 +5692,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           <div class="section-head" style="margin-bottom:4px;">
             <div>
               <h2 class="section-title">月相梦境日历</h2>
-              <div class="muted">每一夜的月相与梦境画作，都在这里安静留痕</div>
+              <div class="muted">点选日期，查看或补记</div>
             </div>
             <button class="btn btn-white btn-sm" onclick="generateCalendarCard()">生成月历卡片</button>
           </div>
@@ -5696,7 +5848,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           && (existing.dreamSupplement || '') === dreamSupplement
           && (existing.wakeNote || '') === wakeNote;
         if (unchanged) {
-          setCalAutoSaveStatus(state.auth.user ? '已自动保存并同步云端' : '已自动暂存在本机');
+          setCalAutoSaveStatus(state.auth.user ? '已自动保存，等待云同步' : '已自动暂存在本机');
           return true;
         }
         state.data.dailyMeta[dStr] = { sleepHours, bedtimeSupplement, dreamSupplement, wakeNote, updatedAt: nowIso() };
@@ -5709,7 +5861,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         return false;
       }
       const restoring = !state.auth.user && Boolean(state.auth.token && !state.auth.checked);
-      setCalAutoSaveStatus(state.auth.user ? '已自动保存并同步云端' : (restoring ? '已自动保存在本机，待恢复登录后同步' : '已自动暂存在本机'));
+      setCalAutoSaveStatus(state.auth.user ? '已自动保存，等待云同步' : (restoring ? '已自动保存在本机，待恢复登录后同步' : '已自动暂存在本机'));
       return true;
     };
 
@@ -5738,6 +5890,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if (state.selectedDate && state.selectedDate !== dStr) flushDailyAutoSave(state.selectedDate);
       state.selectedDate = dStr;
       render();
+      document.getElementById('selectedArchive')?.scrollIntoView?.({block:'start'});
     };
 
     window.clearSelectedDate = function() {
@@ -5747,6 +5900,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.jumpToDreamFromCal = function(id) {
+      state.detailCalendarDate=state.selectedDate;
+      window.scrollTo({top:0,behavior:'instant'});
       flushDailyAutoSave();
       state.tab = 'dreams';
       state.activeDreamId = id;
@@ -5777,7 +5932,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const ok = saveData();
         if (ok) {
           const restoring = !state.auth.user && Boolean(state.auth.token && !state.auth.checked);
-          showToast(state.auth.user ? `${dStr} 档案已保存并同步云端` : (restoring ? `${dStr} 档案已保存在本机，待恢复登录后同步` : `${dStr} 档案已暂存本机`));
+          showToast(state.auth.user ? `${dStr} 档案已保存，等待云同步` : (restoring ? `${dStr} 档案已保存在本机，待恢复登录后同步` : `${dStr} 档案已暂存本机`));
         }
         render();
       };
@@ -5837,7 +5992,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         <section class="card card-hero circle-hero">
           <button class="btn btn-ghost circle-refresh-btn" onclick="loadCirclePosts()" ${state.circleLoading ? 'disabled' : ''}>${state.circleLoading ? '加载中…' : '刷新'}</button>
           <h2 class="section-title" style="font-size:21px;margin-bottom:5px;">梦友圈</h2>
-          <div class="muted" style="margin-bottom:16px;">分享梦境碎片与睡前小记，遇见同频的夜空旅人</div>
+          <div class="muted" style="margin-bottom:16px;">分享梦境与小记，遇见同频的梦友</div>
           <div>
             <button class="btn-record-dream" style="min-height:46px;padding:11px 28px;font-size:15px;width:auto;" onclick="openPublishToCircle()">
               <span>✦</span>
@@ -5894,7 +6049,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
               </div>
               <h3 style="font-family:var(--font-serif);font-size:16px;margin:0 0 6px;">${escapeHtml(p.title)}</h3>
               <div style="font-size:14px;color:var(--ink-sub);white-space:pre-wrap;margin-bottom:8px;">${escapeHtml(p.content)}</div>
-              ${p.cover ? `<img src="${p.cover}" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:8px;" />` : ''}
+              ${p.cover ? `<img src="${escapeHtml(p.cover)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:8px;" />` : ''}
               <div class="chip-group" style="margin-bottom:10px;">
                 ${(p.emotions || []).map(e => `<span class="badge">${escapeHtml(e)}</span>`).join('')}
               </div>
@@ -6107,7 +6262,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const postType = window._circlePostType === 'bedtime' ? 'bedtime' : 'dream';
       const coverDreamId = postType === 'dream' ? (window._selectedCircleDreamId || '') : '';
       const coverDream = coverDreamId ? state.data.dreams.find(x => x.id === coverDreamId) : null;
-      const coverSrc = getDreamCoverSrc(coverDream);
+      const coverSrc = coverPreview(coverDream);
       const ownerId = getPrimaryOwnerId();
       const payload = {
         action: 'create',
@@ -6224,35 +6379,44 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           return;
         }
       }
-      const p = state.circlePosts.find(x => x.id === postId);
+      const p = state.data.localCirclePosts.find(x => x.id === postId);
       if (p && Array.isArray(p.comments)) {
         p.comments = p.comments.filter(c => c.id !== commentId);
+        p.updatedAt=nowIso();
+        state.circlePosts=state.circlePosts.map(x=>x.id===postId?p:x);
         saveData();
         showToast('已删除评论');
         render();
       }
     };
 
+    const pendingLikes=new Set();
     window.toggleLikePost = async function(postId) {
-      const already = state.likedIds.includes(postId);
-      if (already) state.likedIds = state.likedIds.filter(x => x !== postId);
-      else state.likedIds.push(postId);
-      localStorage.setItem(LIKED_KEY, JSON.stringify(state.likedIds));
-
-      const target = state.circlePosts.find(p => p.id === postId);
-      if (target) target.likes = Math.max(0, (target.likes || 0) + (already ? -1 : 1));
-      render();
-
-      if (state.circleCloud && !postId.startsWith('local_')) {
-        try {
-          await fetch(apiUrl('/api/community'), {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'like', postId, unlike: already })
-          });
-        } catch {}
-      } else {
-        saveData();
+      if(pendingLikes.has(postId))return;
+      const already=state.likedIds.includes(postId);
+      const local=postId.startsWith('local_');
+      const target=(local?state.data.localCirclePosts:state.circlePosts).find(p=>p.id===postId);
+      if(!target)return;
+      let count=Math.max(0,(target.likes||0)+(already?-1:1));
+      if(!local){
+        if(!state.circleCloud){showToast('梦友圈暂时离线，请联网后再点赞');return}
+        pendingLikes.add(postId);
+        try{
+          const res=await fetch(apiUrl('/api/community'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'like',postId,unlike:already})});
+          const result=await res.json();
+          if(!res.ok||!result.ok)throw Error();
+          if(Number.isFinite(result.likes))count=result.likes;
+        }catch{showToast('点赞未完成，请刷新后重试');return}
+        finally{pendingLikes.delete(postId)}
       }
+      target.likes=count;
+      const item=state.circlePosts.find(p=>p.id===postId);
+      if(item)item.likes=count;
+      if(local){target.updatedAt=nowIso();saveData()}
+      if(already)state.likedIds=state.likedIds.filter(id=>id!==postId);
+      else state.likedIds.push(postId);
+      setPref(LIKED_KEY,JSON.stringify(state.likedIds));
+      if(state.tab==='circle')render();
     };
 
     window.openCommentModal = function(postId) {
@@ -6265,34 +6429,33 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.submitComment = async function(postId) {
-      const text = document.getElementById('commentInput').value.trim();
-      if (!text) { showToast('评论不能为空'); return; }
-      const author = state.data.profile.nickname;
-      closeModal();
-
-      if (state.circleCloud && !postId.startsWith('local_')) {
-        try {
-          const res = await fetch(apiUrl('/api/community'), {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'comment', postId, ownerId: getPrimaryOwnerId(), author, text })
-          });
-          const data = await res.json();
-          if (data.ok && Array.isArray(data.posts)) {
-            state.circlePosts = data.posts;
-            showToast('评论已发布');
-            render();
-            return;
-          }
-        } catch {}
+      const input=document.getElementById('commentInput');
+      const text=input.value.trim();
+      if(!text){showToast('评论不能为空');return}
+      const author=state.data.profile.nickname;
+      if(!postId.startsWith('local_')){
+        if(!state.circleCloud){showToast('当前离线，评论尚未发布');return}
+        if(input.disabled)return;
+        input.disabled=true;
+        try{
+          const res=await fetch(apiUrl('/api/community'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'comment',postId,ownerId:getPrimaryOwnerId(),author,text})});
+          const data=await res.json();
+          if(!res.ok||!data.ok||!Array.isArray(data.posts))throw Error();
+          state.circlePosts=data.posts;
+        }catch{showToast('未能确认评论发布，请刷新后核对');return}
+        finally{input.disabled=false}
+      }else{
+        const post=state.data.localCirclePosts.find(x=>x.id===postId);
+        if(!post){showToast('这条动态已不存在');return}
+        post.comments=post.comments||[];
+        post.comments.push({id:'c_'+Date.now(),ownerId:getPrimaryOwnerId(),author,text,createdAt:nowIso()});
+        post.updatedAt=nowIso();
+        if(!saveData())return;
+        state.circlePosts=state.circlePosts.map(x=>x.id===postId?post:x);
       }
-      const p = state.circlePosts.find(x => x.id === postId);
-      if (p) {
-        p.comments = p.comments || [];
-        p.comments.push({ id: `c_${Date.now()}`, ownerId: getPrimaryOwnerId(), author, text, createdAt: new Date().toISOString() });
-        saveData();
-        showToast('评论已添加');
-        render();
-      }
+      if(input.isConnected)closeModal();
+      showToast(postId.startsWith('local_')?'评论已保存在本机':'评论已发布');
+      if(state.tab==='circle')render();
     };
 
     // ==================== 7. 我的：个性化梦境主页与数据备份 ====================
@@ -6350,7 +6513,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           </div>
           ${state.auth.user ? `
             <div class="notice-box ok" style="margin-bottom:10px;">
-              已绑定手机号：<strong>${escapeHtml(state.auth.user.maskedPhone)}</strong><br/>
+              <div id="archiveProgress" role="status">${escapeHtml(state.auth.progress||'')}</div>已绑定手机号：<strong>${escapeHtml(state.auth.user.maskedPhone)}</strong><br/>
               联网且云端服务可用时，保存将尝试同步至云端档案${state.auth.syncedAt ? `（最近同步：${escapeHtml(new Date(state.auth.syncedAt).toLocaleString('zh-CN', { hour12: false }))}）` : '（尚未完成本次同步）'}；重要记录仍建议定期导出本机备份。
             </div>
             ${state.auth.syncConflictMsg ? `
@@ -6666,6 +6829,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     // ==================== 8. Canvas 蓝白梦核分享卡片 & 月历卡片 ====================
+    function fitCardText(ctx,text,width){
+      if(ctx.measureText(text).width<=width)return text;
+      const chars=Array.from(text);
+      let out='';
+      for(const c of chars){if(ctx.measureText(out+c+'…').width>width)break;out+=c}
+      return out+'…';
+    }
     function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
       const noStartPunct = new Set(['，', '。', '、', '？', '！', '；', '：', '）', '】', '》', '”', '’', ',', '.', '?', '!', ';', ':']);
       const chars = Array.from(text || '');
@@ -6758,8 +6928,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const safeSrc = toCanvasSafeImageUrl(src);
         const img = new Image();
         if (!safeSrc.startsWith('data:')) img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
+        const deadline=setTimeout(()=>resolve(null),12000);
+        img.onload = () => {clearTimeout(deadline);resolve(img)};
+        img.onerror = () => {clearTimeout(deadline);resolve(null)};
         img.src = safeSrc;
       });
     }
@@ -6772,12 +6943,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if (coverSrc && !coverSrc.startsWith('data:')) {
         showToast('正在将梦境画作融入分享卡片…');
       }
-      const coverImg = await loadImageForCanvas(coverSrc);
+      const coverImg = await loadImageForCanvas(coverPreview(d));
       if (coverImg && d.cover && !d.coverBackup) {
         cacheCoverBackup(d.id, d.cover);
       }
 
-      const w = 750, h = coverImg ? 1240 : 1120;
+      const w = 750, h = coverImg ? 1240 : Math.min(1120,760+46*Math.floor(Array.from(d.content||'').length/20));
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
@@ -6822,7 +6993,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       ctx.font = '24px sans-serif';
       const emoStr = (d.emotions || []).map(e => `#${e}`).join('   ') || '#月夜梦境';
       const emoY = titleEndY + 26;
-      ctx.fillText(emoStr, 86, emoY);
+      ctx.fillText(fitCardText(ctx,emoStr,w-172), 86, emoY);
 
       ctx.strokeStyle = 'rgba(44,92,197,0.16)';
       ctx.lineWidth = 2;
@@ -6830,11 +7001,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
       ctx.fillStyle = '#2a416c';
       ctx.font = '28px sans-serif';
-      wrapText(ctx, d.content || '', 86, emoY + 78, w - 172, 46, coverImg ? 6 : 8);
+      const availableLines=Math.max(1,Math.floor((cardTop+cardH-90-emoY-78)/46)+1);
+      wrapText(ctx, d.content || '', 86, emoY + 78, w - 172, 46, availableLines);
 
       ctx.fillStyle = '#6780a8';
       ctx.font = '22px sans-serif';
-      ctx.fillText(`—— ${state.data.profile.nickname} · ${state.data.profile.motto || '月光记梦'}`, 86, cardTop + cardH - 42);
+      ctx.fillText(fitCardText(ctx,`—— ${state.data.profile.nickname} · ${state.data.profile.motto || '月光记梦'}`,w-172), 86, cardTop + cardH - 42);
 
       ctx.fillStyle = '#3b588c';
       ctx.font = '22px sans-serif';
@@ -6907,7 +7079,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const agg = getDayAggregate(dStr);
         const cd = agg.dreams.find(x => Boolean(getDreamCoverSrc(x)));
         if (cd) {
-          loadJobs.push(loadImageForCanvas(getDreamCoverSrc(cd)).then(img => { if (img) dayCovers[day] = img; }));
+          loadJobs.push(loadImageForCanvas(coverPreview(cd)).then(img => { if (img) dayCovers[day] = img; }));
         }
       }
       if (loadJobs.length) {
@@ -6977,7 +7149,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
       ctx.fillStyle = 'rgba(236,246,255,0.92)';
       ctx.font = '22px "Songti SC", sans-serif';
-      ctx.fillText(`美梦成真 Dream  ·  ${state.data.profile.nickname}（${state.data.profile.dreamerTitle || '弦月拾梦人'}）`, 56, 184);
+      ctx.fillText(fitCardText(ctx,`美梦成真 Dream  ·  ${state.data.profile.nickname}（${state.data.profile.dreamerTitle || '弦月拾梦人'}）`,w-112), 56, 184);
 
       // 3. 磨砂玻璃主日历画框
       const panelTop = 224;
@@ -7113,7 +7285,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       ctx.textAlign = 'center';
       ctx.fillStyle = '#23427d';
       ctx.font = '600 22px "Songti SC", Georgia, serif';
-      ctx.fillText(`「 ${state.data.profile.motto || '把醒来前的一缕蓝雾留作纪念'} 」`, w / 2, footY);
+      ctx.fillText(fitCardText(ctx,`「 ${state.data.profile.motto || '把醒来前的一缕蓝雾留作纪念'} 」`,w-112), w / 2, footY);
 
       ctx.fillStyle = '#5c78a6';
       ctx.font = '18px sans-serif';
@@ -7138,13 +7310,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     }
 
     function showGeneratedCardModal(title, dataUrl, filename) {
-      window._lastCardUrl = dataUrl;
+      window._lastCardUrl = dataUrl;window._cardFile=filename;
       openModal(title, `
         <div style="text-align:center;margin-bottom:12px;">
           <img src="${dataUrl}" alt="${escapeHtml(title)}" style="width:100%;max-height:56vh;object-fit:contain;border-radius:16px;box-shadow:0 8px 24px rgba(15,35,77,0.16);" />
         </div>
         <div class="muted" style="text-align:center;margin-bottom:12px;">卡片仅在您的本机生成，未自动上传；手机端也可长按图片直接保存。</div>
-        <button class="btn btn-primary btn-block" onclick="downloadOrShareImage(window._lastCardUrl,'${escapeHtml(filename)}', false)">保存到相册 / 下载</button>
+        <div class="btn-row">
+          <button class="btn btn-primary" style="flex:1" onclick="downloadOrShareImage(window._lastCardUrl,window._cardFile,false)">保存到相册 / 下载</button>
+          ${navigator.share?'<button class="btn btn-soft" onclick="downloadOrShareImage(window._lastCardUrl,window._cardFile,true)">分享卡片</button>':''}
+        </div>
       `);
     }
 
@@ -7166,16 +7341,37 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
     window.previewImage = function(url, title) {
       window._modalImgUrl = url;
+      const record=state.data.dreams.find(x=>x.cover===url);
+      window._modalFallback=record?.coverBackup||'';
       openModal(title || '画面预览', `
-        <img src="${url}" style="width:100%;max-height:66vh;object-fit:contain;border-radius:14px;display:block;margin-bottom:12px;" />
+        <img src="${escapeHtml(url)}" onerror="this.onerror=null;if(window._modalFallback)this.src=window._modalFallback;else this.alt='原图暂时无法加载'" style="width:100%;max-height:66vh;object-fit:contain;border-radius:14px;display:block;margin-bottom:12px;" />
         <button class="btn btn-primary btn-block" onclick="downloadOrShareImage(window._modalImgUrl,'dream.png', false)">保存到相册 / 下载</button>
       `);
     };
 
     window.downloadOrShareImage = async function(url, filename, preferShare) {
+      const cached=state.data.dreams.find(x=>x.cover===url)?.coverBackup;
+      const backup=cached&&cached!==url?cached:null;
+      const readBlob=async source=>{
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),backup?18000:80000);
+        try{
+          const res=await fetch(toCanvasSafeImageUrl(source),{signal:controller.signal});
+          if(!res.ok)throw Error('image unavailable');
+          const blob=await res.blob();
+          if(!blob.size||!/^image\/(png|jpe?g|webp|gif)$/i.test(blob.type))throw Error('invalid image');
+          return blob;
+        } finally {clearTimeout(timeout)}
+      };
+      let usedBackup=false;
       try {
-        const res = await fetch(toCanvasSafeImageUrl(url));
-        const blob = await res.blob();
+        let blob;
+        try{blob=await readBlob(url)}catch(err){
+          if(!backup)throw err;
+          blob=await readBlob(backup);usedBackup=true;
+        }
+        const ext=blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1];
+        filename=filename.replace(/\.[^.]+$/,'')+'.'+ext;
         const file = new File([blob], filename, { type: blob.type || 'image/png' });
 
         if (preferShare && navigator.share) {
@@ -7183,8 +7379,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             await navigator.share({ title: '美梦成真 Dream', text: '分享我的蓝白梦境卡片', files: [file] });
             return;
           }
-          await navigator.share({ title: '美梦成真 Dream', text: '分享我的蓝白梦境卡片', url: window.location.href });
-          return;
+          // No file sharing support: download the requested image instead.
         }
 
         const objUrl = URL.createObjectURL(blob);
@@ -7195,12 +7390,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
-        showToast(preferShare ? '当前浏览器不支持直接分享图片，已为您下载图片文件' : '已触发图片保存/下载');
+        showToast(usedBackup?'原图不可用，已下载本机备份':preferShare?'当前浏览器不支持文件分享，已下载图片':'已触发图片保存/下载');
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        // 跨域外链图片降级打开新标签方便手机长按保存
-        window.open(url, '_blank');
-        showToast('已打开原图，长按图片即可保存到相册');
+        if(url.startsWith('data:image/')||backup)previewImage(backup||url,'长按图片保存');
+        else showToast('暂时无法保存，请检查网络或查询原图是否过期');
       }
     };
 
