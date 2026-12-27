@@ -1,9 +1,0 @@
-vosk-browser 0.0.8 — Ciaran O'Reilly and contributors
-https://github.com/ccoreilly/vosk-browser
-The file vosk.js is the unmodified distribution from npm, including the Vosk WebAssembly runtime.
-Vosk API — Alpha Cephei Inc. and contributors
-https://github.com/alphacep/vosk-api
-Mandarin model vosk-model-small-cn-0.22
-https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip
-The model was repackaged into mandarin-022.tar.gz under model/ for the browser loader. Model weights are unchanged.
-Apache License 2.0. See LICENSE.txt.
