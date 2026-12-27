@@ -112,8 +112,8 @@ export async function onRequest(context) {
     }
 
     const taskId = (url.searchParams.get('taskId') || '').trim();
-    if (!taskId) {
-      return jsonResp({ ok: false, code: 'MISSING_TASK_ID', error: '请提供要查询的任务编号（taskId）' }, 400);
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(taskId)) {
+      return jsonResp({ ok: false, code: 'INVALID_TASK_ID', error: '请提供有效的任务编号（taskId）' }, 400);
     }
     if (!kv) {
       return jsonResp({
@@ -156,10 +156,12 @@ export async function onRequest(context) {
     return jsonResp({ ok: false, code: 'BAD_REQUEST', error: '请求体 JSON 格式错误' }, 400);
   }
 
-  const prompt = (body.prompt || '').trim();
-  const aspectRatio = body.aspectRatio || '3:4';
-  const refImageBase64 = body.refImageBase64 || '';
-  const taskId = (body.taskId || `dream_img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).slice(0, 64);
+  if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.prompt!=='string')return jsonResp({ok:false,code:'BAD_REQUEST',error:'请检查生图描述'},400);
+  const prompt=body.prompt.trim();
+  const aspectRatio=body.aspectRatio||'3:4';
+  const refImageBase64=body.refImageBase64||'';
+  const taskId=body.taskId||`dream_img_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+  if(typeof taskId!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(taskId))return jsonResp({ok:false,code:'INVALID_TASK_ID',error:'生图任务编号无效'},400);
 
   if (!prompt) {
     return jsonResp({ ok: false, code: 'EMPTY_PROMPT', error: '生图描述不能为空' }, 400);
@@ -171,7 +173,8 @@ export async function onRequest(context) {
   }
 
   // 防重复提交检查：同一 taskId 已成功则直接复用结果，避免网络抖动重复扣费
-  if (kv) {
+  if (!kv) return jsonResp({ok:false,code:'STORAGE_NOT_BOUND',taskId,error:'暂时无法保存任务记录，本次没有提交生图。请稍后再试。'},503);
+  {
     try {
       const existingRaw = await kv.get(`img_tasks/${taskId}.json`);
       if (existingRaw) {
@@ -179,9 +182,10 @@ export async function onRequest(context) {
         if (existing.status === 'succeeded' && existing.imageUrl) {
           return jsonResp({ ok: true, reused: true, task: existing });
         }
-        if (existing.status === 'running') {
-          return jsonResp({ ok: false, code: 'TASK_IN_PROGRESS', taskId, error: '该生图任务正在生成中，请勿重复提交，稍后点击「查询已有任务」获取结果。' }, 409);
+        if (existing.status==='running'||existing.status==='uncertain') {
+          return jsonResp({ok:false,code:'TASK_IN_PROGRESS',taskId,error:'该任务结果尚未确认，请查询原任务，不要重复提交。'},409);
         }
+        return jsonResp({ok:false,code:'TASK_ALREADY_RECORDED',taskId,error:existing.error||'原任务已结束，请查询原任务。'},409);
       }
       await kv.put(`img_tasks/${taskId}.json`, JSON.stringify({
         taskId,
@@ -191,7 +195,7 @@ export async function onRequest(context) {
         model,
         createdAt: new Date().toISOString()
       }));
-    } catch {}
+    } catch { return jsonResp({ok:false,code:'TASK_STORAGE_FAILED',taskId,error:'暂时无法登记任务，本次未提交生图，请稍后再试。'},503); }
   }
 
   const payload = {
@@ -226,7 +230,7 @@ export async function onRequest(context) {
 
     if (!upstream.ok) {
       const msg = sanitizeUpstreamMessage(rawText, parsed);
-      const errTask = { taskId, status: 'failed', prompt, model, error: msg, updatedAt: new Date().toISOString() };
+      const errTask = { taskId, status: upstream.status>=500?'uncertain':'failed', prompt, model, error:msg, updatedAt:new Date().toISOString() };
       if (kv) { try { await kv.put(`img_tasks/${taskId}.json`, JSON.stringify(errTask)); } catch {} }
 
       if (/Safe Experience Mode|usage limit|has been paused/i.test(msg)) {
@@ -252,8 +256,10 @@ export async function onRequest(context) {
 
     const first = parsed?.data?.[0];
     const imageUrl = first?.url || (first?.b64_json ? `data:image/png;base64,${first.b64_json}` : '');
-    if (!imageUrl) {
-      return jsonResp({ ok: false, code: 'EMPTY_RESULT', taskId, error: '生图接口未返回有效图片地址，请检查模型版本或参数。' }, 502);
+    if (typeof imageUrl!=='string'||!(/^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(imageUrl))) {
+      const msg='生图服务未返回有效图片；本次结果尚待确认，请先查原任务。';
+      try{await kv.put(`img_tasks/${taskId}.json`,JSON.stringify({taskId,status:'uncertain',prompt,model,error:msg,updatedAt:new Date().toISOString()}))}catch{}
+      return jsonResp({ok:false,code:'EMPTY_RESULT',taskId,error:msg},502);
     }
 
     const doneTask = {
@@ -270,9 +276,8 @@ export async function onRequest(context) {
     return jsonResp({ ok: true, task: doneTask });
   } catch (err) {
     clearTimeout(timer);
-    if (err.name === 'AbortError') {
-      return jsonResp({ ok: false, code: 'TIMEOUT', taskId, error: '生图等待超时（网络波动）。可先记录任务号，稍后查询或重试。' }, 504);
-    }
-    return jsonResp({ ok: false, code: 'NETWORK_ERROR', taskId, error: `连接即梦/方舟生图接口失败：${err.message || '网络异常'}` }, 502);
+    const msg=err.name==='AbortError'?'生图请求超时，结果尚待确认。请先查询原任务，避免重复扣费。':'生图连接中断，结果尚待确认，请先查询原任务。';
+    try{await kv.put(`img_tasks/${taskId}.json`,JSON.stringify({taskId,status:'uncertain',prompt,model,error:msg,updatedAt:new Date().toISOString()}))}catch{}
+    return jsonResp({ok:false,code:err.name==='AbortError'?'TIMEOUT':'NETWORK_ERROR',taskId,error:msg},err.name==='AbortError'?504:502);
   }
 }
