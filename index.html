@@ -1736,7 +1736,6 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     .voiceSheet.tapRecording .holdKey svg{display:none}
     .voiceSheet.tapRecording .holdKey:after{content:'';width:23px;height:23px;border-radius:6px;background:currentColor}
     .voiceSheet .voiceLinks{width:100%;gap:clamp(11px,4vw,20px);min-height:44px}
-    .voiceSheet .voiceLinks .voiceHands{background:transparent;border:0;padding:0 3px;cursor:pointer}
     .voiceSheet .voiceHint{font-variant-numeric:tabular-nums}
     .voiceSheet .voiceWords{overscroll-behavior:contain;scrollbar-width:thin}
     .voiceSheet.withWords .voiceSky{margin-block:12px 14px}
@@ -1775,6 +1774,104 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     .dictate button svg{display:block;width:19px;height:19px}
     .voiceReview .entryBox textarea{font-size:16px}
     body:has(.modal-backdrop.open .voiceSheet) .bottom-nav{visibility:hidden}
+    /* Shared voice room: journal and bedtime call */
+    .voiceOpen .modal-sheet,#bedtimeCallStage{
+      --sky:radial-gradient(ellipse at 50% 22%,#81a9ef55,transparent 42%),linear-gradient(165deg,#112855,#264e93 53%,#456dac 82%,#23477e);
+      background:var(--sky);color:#fff;
+      padding:calc(14px + env(safe-area-inset-top)) clamp(16px,5vw,24px) calc(14px + var(--safe-bottom));
+    }
+    body:has(#bedtimeCallStage){background:#122952;overflow:hidden}
+    body:has(#bedtimeCallStage) :is(.bottom-nav,.app-shell>header,.dream-bg,#mini){display:none}
+    #bedtimeCallStage{
+      display:flex;flex-direction:column;isolation:isolate;
+      position:fixed;z-index:110;inset:0;max-width:520px;height:100vh;height:100dvh;
+      margin:0 auto;border-radius:0;border:none;overflow-y:auto;overscroll-behavior:contain;box-shadow:none;
+    }
+    .voiceOpen .modal-sheet .modal-title,#bedtimeCallStage .callTop strong{font:600 19px/1.5 var(--font-serif);letter-spacing:.07em}
+    #bedtimeCallStage .callTop{flex:none;min-height:40px;margin:0}
+    #bedtimeCallStage .callTop .callBadge{background:transparent;border:0;padding:0 6px;margin-right:auto}
+    #bedtimeCallStage .callTop button,.voiceOpen .modal-sheet .close-x{font:14px var(--font-sans);color:#f6fbff;background:#ffffff19;border:1px solid #ffffff38;box-shadow:none;border-radius:22px;min-height:40px}
+    .voiceOpen .modal-sheet .close-x{font-size:24px}
+    .voiceSheet .callOrbWrap,#bedtimeCallStage .callOrbWrap{
+      width:108px;height:108px;margin:clamp(14px,5dvh,48px) auto 18px;flex:none;
+      padding:0;border:0;background:none;color:white;
+    }
+    .voiceSheet .callOrbWrap{cursor:default}
+    .voiceSheet .callOrbWrap:after,#bedtimeCallStage .callOrbWrap:after{content:"✦";position:absolute;top:0;right:4px;font-size:17px;text-shadow:0 0 10px #fff}
+    .voiceSheet .callOrbCore,#bedtimeCallStage .callOrbCore{width:66px;height:66px}
+    .voiceSheet[data-phase=live] .callOrbRing{animation:callPulse 1.5s ease-out infinite}
+    .voiceSheet[data-phase=live] .callOrbRing.r2{animation-delay:.45s}
+    .voiceSheet:is([data-phase=busy],[data-phase=ending]) .callOrbCore{animation:callSpeakBeat 1.8s ease-in-out infinite alternate}
+    .voiceCopy h3,#bedtimeCallStage .callStatus{font:500 clamp(18px,5vw,22px)/1.5 var(--font-serif);letter-spacing:.05em;text-align:center}
+    .voiceCopy p,#bedtimeCallStage .callSubHint{font-size:13px;color:#d5e6ff;margin:5px 0 12px;min-height:21px}
+    .voiceSheet .voiceWords,#bedtimeCallStage .callTranscript{font-size:17px;padding:8px 4px;background:none;border:0;border-radius:0;overflow-y:auto;max-height:none;min-height:85px;flex:1;scrollbar-width:thin;overscroll-behavior:contain}
+    #bedtimeCallStage .callTurn{font-size:15px;line-height:1.6;flex:none;padding:10px 14px;border-radius:18px 18px 18px 4px}
+    #bedtimeCallStage .callTurn.ai{background:#edf5ff;color:#163669}
+    #bedtimeCallStage .callTurn.user{background:#d5eaff29;border:1px solid #ffffff38;border-radius:18px 18px 4px 18px}
+    #bedtimeCallStage .callDock{flex:none;padding-top:12px}
+    .voiceSheet .holdKey,#bedtimeCallStage .micCircle{height:80px;width:80px;background:radial-gradient(circle at 36% 24%,#fff 14%,#e6f4ff 52%,#a8d0ff);color:#194289;box-shadow:0 0 0 7px #ffffff28,0 0 0 15px #ffffff12,0 10px 24px #0a1c4a44;border:1px solid white}
+    #bedtimeCallStage .callMicBtn{gap:16px;min-width:116px;-webkit-touch-callout:none}
+    #bedtimeCallStage .micCircle svg,.voiceSheet .holdKey svg{width:32px;height:32px}
+    .voiceSheet[data-phase=live] .holdKey,#bedtimeCallStage .callMicBtn.live .micCircle{background:#d4faef;color:#0f6556;box-shadow:0 0 0 10px #8affdf3d,0 10px 30px #132e6655}
+    .voiceSheet[data-phase=cancel] .holdKey{background:#bd4766;color:white}
+    .voiceSheet .voiceLinks :is(button,label),.voiceSheet[data-phase=idle] .voiceHint,.voiceSheet .voiceHint{color:#fff;text-shadow:none}
+    .voiceSheet .voiceLinks input{accent-color:#96e5da}
+    .voiceSheet .voicePrivacy,#bedtimeCallStage .callDisclaimer{font:12px/1.55 var(--font-sans);text-align:center;color:#d5e5ff;max-width:100%;margin:6px auto 0}
+    #bedtimeCallStage .callFooterRow{flex:none;margin:10px 0 0}
+    #bedtimeCallStage .glass-pill{display:inline-flex;align-items:center;gap:5px;min-height:38px}
+    .recallCard{padding:12px 14px 14px;color:#173561;border:1px solid #b9d3f5;border-radius:20px;background:linear-gradient(142deg,#dfedff 0%,#f6fbff 90%);margin:8px 0 10px}
+    .recallCard [hidden]{display:none!important}
+    .recallCard header,.recallCard header span,.recallTools{display:flex;align-items:center;gap:7px}
+    .recallCard header span{color:#396098;font-size:13px;font-weight:600}
+    .recallCard button{background:none;border:none;color:#375889;font:500 14px var(--font-sans);padding:6px;min-height:36px;cursor:pointer}
+    .recallCard .recallListen{display:grid;place-items:center;min-width:36px}
+    .recallCard .recallSkip{margin-left:auto}
+    .recallCard .recallQuestion{font:600 17px/1.6 var(--font-serif);margin:1px 0 10px;white-space:normal}
+    .recallComposer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;border-radius:15px;background:white;padding:6px 8px;border:1px solid #c2d7f1}
+    .recallComposer:focus-within{border-color:#5c8aca}
+    #recallReply{font:16px/1.5 var(--font-sans);padding:4px 2px;min-height:45px;max-height:120px;resize:vertical;background:none;box-shadow:none;border:0}
+    .recallCard .recallMic{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:#244e92;color:#fff}
+    .recallMic svg{width:22px;height:22px}
+    .recallMic.recording span{width:14px;height:14px;background:#fff;border-radius:3px}
+    .recallComposer small:not(:empty){grid-column:1/-1;color:#446497;font-size:13px;line-height:1.6;padding:5px 1px;white-space:pre-wrap;max-height:84px;overflow:auto}
+    .recallTools{justify-content:space-between;margin-top:9px}
+    .recallTools .recallSend{padding:9px 15px;border-radius:24px;background:#264f94;color:#fff}
+    .recallCard button:disabled{opacity:.5}
+    .voiceReview .entryActions{background:linear-gradient(transparent,#eff6ff 25%);padding:12px 0 5px}
+    @media(max-height:710px){
+      .voiceSheet .callOrbWrap,#bedtimeCallStage .callOrbWrap{margin:8px auto 10px;zoom:.8}
+      .voiceSheet .holdKey,#bedtimeCallStage .micCircle{width:68px;height:68px}
+      #bedtimeCallStage .callDock{padding-top:3px}
+      #bedtimeCallStage .callFooterRow{padding-top:6px}
+    }
+    @media(max-height:540px){
+      .voiceSheet .callOrbWrap,#bedtimeCallStage .callOrbWrap{display:none}
+      #bedtimeCallStage .callStatus{font-size:16px}
+      #bedtimeCallStage .callTranscript{min-height:58px}
+      #bedtimeCallStage .callDisclaimer{display:none}
+    }
+    @media(prefers-reduced-motion:reduce){.voiceSheet .callOrbCore,.voiceSheet .callOrbRing,#bedtimeCallStage .callOrbCore,#bedtimeCallStage .callOrbRing{animation:none!important}}
+
+    .voiceSheet .voiceDock,#bedtimeCallStage .callDock{display:grid;grid-template-columns:1fr 116px 1fr;justify-items:center;gap:0;width:100%;margin-top:8px}
+    .voiceDock .holdKey{grid-column:2;grid-row:1}
+    .voiceDock .voiceHands{grid-column:3;grid-row:1}
+    .voiceDock .voiceType{grid-column:1;grid-row:1}
+    .voiceSheet.noSpeech .voiceType{grid-column:1/-1}
+    .voiceSheet .voiceLinks{margin:15px 0 0}
+    .voiceSheet .voiceHint{min-height:26px}
+    .voiceReview:has(.recallCard) #dmContent{height:clamp(104px,17dvh,154px)}
+    #bedtimeCallStage .callDisclaimer{background:none;border:0;padding:0}
+    #bedtimeCallStage .callFooterRow label{min-width:0}
+    #bedtimeCallStage .callMicBtn{min-width:0;padding:0}
+    #bedtimeCallStage .callCtrlBtn,.voiceSheet .callCtrlBtn{padding:0}
+    #bedtimeCallStage .callSubHint,.voiceSheet .voiceCopy p{line-height:1.55}
+    #bedtimeCallStage .callTranscript{overflow-wrap:anywhere}
+    #bedtimeCallStage .callOrbWrap:focus-visible,.voiceSheet button:focus-visible,#bedtimeCallStage button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    @media(max-width:350px){
+      #bedtimeCallStage .callDock{gap:0}
+      #bedtimeCallStage .callFooterRow select{max-width:113px}
+      #bedtimeCallStage .callFooterRow button{padding-inline:7px}
+    }
   </style>
 </head>
 <body>
@@ -3076,6 +3173,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
     let activeOrganizeAbort = null;
     function openModal(title, htmlContent) {
+      recallSession?.dispose();
       listening?.cancelInput();
       activeOrganizeAbort?.();
       document.getElementById('modalBackdrop').classList.remove('voiceOpen');
@@ -3087,6 +3185,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     }
 
     function closeModal() {
+      recallSession?.dispose();
       listening?.cancelInput();
       activeOrganizeAbort?.();
       document.getElementById('modalBackdrop').classList.remove('open','voiceOpen');
@@ -3327,6 +3426,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         flushDailyAutoSave();
+        recallSession?.hush();
         if (state.audio.playing) SoundEngine.stop(false);
         stopBedtimeCallResources(false);
         currentPractice?.pause(); listening?.cancelInput(); updateMini();
@@ -3439,6 +3539,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         prev:'M5 5v14M19 5 8 12l11 7Z', next:'M19 5v14M5 5l11 7-11 7Z',
         clock:'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
         heart:'M12 20S3 15 3 8.8C3 3 10 3 12 7c2-4 9-4 9 1.8C21 15 12 20 12 20Z',
+        silent:'M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5',
+        hang:'M3 12q9-9 18 0v4l-4 1-2-4H9l-2 4-4-1Z',
         volume:'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 6q6 6 0 12',
         note:'M9 17V6l11-2v11M9 9l11-2M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
         down:'M6 9l6 6 6-6', flower:'M12 12C-2 10 8-3 12 12 16-3 26 10 12 12 26 14 16 27 12 12 8 27-2 14 12 12',
@@ -3772,6 +3874,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
     }
 
+    function voiceMoon(){
+      return `<span class="callOrbRing"></span><span class="callOrbRing r2"></span>
+        <span class="callOrbCore">${moonIcon('moon',31)}</span>`;
+    }
+
     function openVoiceSheet(dream){
       const panel=document.getElementById('modalBody'), heading=document.getElementById('modalTitle');
       const ta=panel.querySelector('.entryBox textarea'), sheet=panel.closest('.modal-sheet');
@@ -3789,17 +3896,20 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const fields=[...panel.children];
       fields.forEach(el=>{el.inert=true});
       panel.insertAdjacentHTML('afterbegin',`<section class="voiceSheet" data-phase="idle">
-        <div class="voiceSky" aria-hidden="true"><span>✦</span><i></i><span>✧</span></div>
+        <div class="callOrbWrap" aria-hidden="true">${voiceMoon()}</div>
         <div class="voiceCopy"><h3>${dream?'还记得哪个画面？':'今晚，有什么想说的？'}</h3>
           <p>${dream?'从一个片段说起就好':'慢慢讲，我在听'}</p></div>
         <div class="voiceWords" aria-live="polite"></div>
         <div class="voiceBase">
           <div class="voiceBars" aria-hidden="true">${Array.from({length:29},(_,i)=>`<i style="--bar:${6+Math.round((1-Math.abs(i-14)/16)*(8+(i*17)%29))}px;--lag:-${i*137}ms"></i>`).join('')}</div>
           <div class="voiceHint" role="status"></div>
-          <button class="holdKey" type="button" aria-label="按住说话，松开整理" aria-pressed="false">${micIcon}</button>
+          <div class="callDock voiceDock">
+            <button type="button" class="callCtrlBtn voiceType"><span class="ctrlIcon">${moonIcon('pen',20)}</span><span>打字</span></button>
+            <button class="holdKey" type="button" aria-label="按住说话，松开整理" aria-pressed="false">${micIcon}</button>
+            <button type="button" class="callCtrlBtn voiceHands" hidden><span class="ctrlIcon"></span><span>免按住</span></button>
+          </div>
           <button class="voiceCancel btn btn-soft" type="button" hidden>取消整理，保留原文</button>
-          <div class="voiceLinks"><button type="button" class="voiceHands" hidden>免按住</button><button type="button" class="voiceType">打字</button>
-            <label><input type="checkbox" class="voiceAuto" ${visitPrefs.get('journalAI')==='off'?'':'checked'}>松开自动整理</label></div>
+          <div class="voiceLinks"><label><input type="checkbox" class="voiceAuto" ${visitPrefs.get('journalAI')==='off'?'':'checked'}>说完自动整理</label></div>
           <div class="voicePrivacy">${local?'本机识别普通话，录音不上传。':'浏览器可能通过语音服务识别，梦册不保存录音。'}开启整理后，仅将文字发给 AI。</div>
         </div>
       </section>`);
@@ -3828,7 +3938,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         $('.voiceType').hidden=p!=='idle';
         $('label').hidden=p!=='idle';
         hands.hidden=!supported||(p!=='idle'&&!tapMode());
-        hands.textContent=tapMode()?'取消这段':'免按住';
+        if(hands.dataset.tap!==String(tapMode())){
+          hands.dataset.tap=String(tapMode());
+          hands.querySelector('.ctrlIcon').innerHTML=tapMode()?'×':moonIcon('play',20);
+          hands.lastElementChild.textContent=tapMode()?'取消录音':'免按住';
+        }
         root.classList.toggle('tapRecording',tapMode());
         key.setAttribute('aria-label',tapMode()?'轻点结束录音':'按住说话，松开结束');
         if(p==='idle')root.style.removeProperty('--power');
@@ -3855,6 +3969,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       $('.voiceCancel').onclick=()=>{activeOrganizeAbort?.();leaveForText()};
       phase('idle',supported?idleText:'当前浏览器不支持听写，可用键盘上的麦克风');
       if(!supported){
+        root.classList.add('noSpeech');
         $('.voiceType').className='voiceType btn btn-primary';
         $('.voiceType').textContent='打字记录';
         $('label').hidden=true;
@@ -3969,6 +4084,192 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       key.onclick=e=>{if(e.detail===0&&!e.pointerType){if(tapMode())release(owner);else start('assist',0)}};
     }
 
+    let recallSession=null;
+    function offerDreamRecall(panel,ta,draft,raw){
+      if(!ta.voiceEntry||!draft?.followUp||ta.id!=='dmContent')return;
+      const review=panel.querySelector('.entryReview'),save=panel.querySelector('.entryActions button');
+      const item=draft.followUp,asked=[],original=review.querySelector('details p');
+      if(!raw.includes(item.focus)||!ta.value.includes(item.focus)||!item.question)return;
+      const card=document.createElement('section');
+      card.className='recallCard';
+      card.setAttribute('aria-label','补充梦境');
+      card.innerHTML=`<header><span>${moonIcon('eve',17)}月光想问</span>
+        <button type="button" class="recallListen" aria-label="听听这个问题">${moonIcon('volume',18)}</button>
+        <button type="button" class="recallSkip">跳过</button></header>
+        <p class="recallQuestion" aria-live="polite"></p>
+        <div class="recallComposer">
+          <textarea id="recallReply" aria-label="补充梦境细节" rows="2" maxlength="800" placeholder="想起什么就说，也可以打字"></textarea>
+          <button type="button" class="recallMic" aria-label="语音回答">${micIcon}</button>
+          <small role="status"></small>
+        </div>
+        <div class="recallTools" hidden><button type="button" class="literal">直接用原话</button>
+        <button type="button" class="recallSend">补充到梦里</button></div>`;
+      review.prepend(card);
+      const $=sel=>card.querySelector(sel);
+      const input=$('#recallReply'),mic=$('.recallMic'),send=$('.recallSend'),skip=$('.recallSkip');
+      const status=$('small'),listen=$('.recallListen'),tools=$('.recallTools');
+      const canTalk=canTranscribeHere()||!!(window.isSecureContext&&(window.SpeechRecognition||window.webkitSpeechRecognition));
+      mic.hidden=!canTalk;
+      let current=item,request=null,speech=null,source=null,ctx=null,recording=false,base='';
+      const active=()=>recallSession===session&&card.isConnected&&panel.closest('.modal-backdrop')?.classList.contains('open');
+      function hush(){
+        speech?.abort();speech=null;
+        if(source){source.onended=null;try{source.stop();source.disconnect()}catch{}source=null}
+        if(ctx){try{ctx.close()?.catch(()=>{})}catch{}ctx=null}
+        if(status.textContent==='正在准备语音…')status.textContent='';
+        listen.innerHTML=moonIcon('volume',18);
+        listen.setAttribute('aria-label','听听这个问题');
+      }
+      function dispose(){
+        if(recallSession!==session)return;
+        recallSession=null;
+        hush();request?.abort();request=null;
+        if(recording)listening?.cancelInput();
+        ta.removeEventListener('input',checkFocus);
+        ta.readOnly=false;
+        save.disabled=false;
+        for(const b of review.querySelectorAll('details button'))b.disabled=false;
+        card.remove();
+      }
+      const session=recallSession={dispose,hush,blocked:()=>recording||!!request||!!input.value.trim()};
+      function controls(){
+        const has=!!input.value.trim();
+        tools.hidden=!has||recording;
+        send.disabled=!!request;
+        send.textContent=request?'整理中…':'补充到梦里';
+        skip.textContent=recording?'取消录音':request?'取消整理':has?'放弃补充':asked.length?'先记到这':'跳过';
+        mic.classList.toggle('recording',recording);
+        mic.setAttribute('aria-label',recording?'结束回答':'语音回答');
+        mic.innerHTML=recording?'<span></span>':micIcon;
+        mic.disabled=!!request;
+        input.readOnly=recording||!!request;
+        ta.readOnly=!!request;
+        listen.disabled=!!request||recording;
+        save.disabled=session.blocked();
+        for(const b of review.querySelectorAll('details button'))b.disabled=session.blocked();
+      }
+      function checkFocus(){
+        if(!active())return;
+        if(!ta.value.includes(current.focus)&&!session.blocked())dispose();
+      }
+      ta.addEventListener('input',checkFocus);
+      function prompt(next){
+        hush();current=next;
+        $('.recallQuestion').textContent=current.question;
+        status.textContent='';input.value='';controls();
+      }
+      listen.onclick=async()=>{
+        if(speech||ctx){hush();return}
+        if(!active()||recording||request)return;
+        if(state.audio.playing)SoundEngine.stop(true);
+        const ctrl=speech=new AbortController();
+        const timer=setTimeout(()=>ctrl.abort(),12000);
+        listen.setAttribute('aria-label','停止播放');listen.innerHTML=moonIcon('pause',17);
+        status.textContent='正在准备语音…';
+        try{
+          const Context=window.AudioContext||window.webkitAudioContext;
+          const player=ctx=new Context();
+          await player.resume();
+          if(speech!==ctrl)return;
+          const r=await fetch(apiUrl('/api/tts'),{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({voice:'moon',text:current.question}),signal:ctrl.signal});
+          if(!r.ok)throw Error();
+          const buffer=await player.decodeAudioData(await r.arrayBuffer());
+          if(!active()||speech!==ctrl)return;
+          source=player.createBufferSource();source.buffer=buffer;source.connect(player.destination);
+          source.onended=hush;source.start();status.textContent='';
+        }catch{
+          if(active()&&speech===ctrl){hush();status.textContent='暂时无法朗读，可以直接回答'}
+        }finally{clearTimeout(timer)}
+      };
+      function micDone(){
+        if(!active())return;
+        recording=false;controls();
+        if(input.value.length>800)status.textContent='请把补充内容缩短到 800 字以内';
+      }
+      mic.onclick=()=>{
+        if(recording){listening?.stopInput();return}
+        if(!active()||request||listening)return;
+        if(!canTranscribeHere()&&!visitPrefs.get('speechOK')){
+          if(!confirm('浏览器可能通过系统语音服务识别回答。继续口述吗？'))return;
+          visitPrefs.set('speechOK','1');
+        }
+        hush();base=input.value;recording=true;controls();
+        if(state.audio.playing)SoundEngine.stop(true);
+        dictate(mic,input.id,null,micDone,{
+          tick(t){status.textContent=t+'　再点一下结束'},
+          update(t){status.textContent=t||'正在听…'},
+          abort:micDone,error:micDone
+        });
+        if(!listening)micDone();else controls();
+      };
+      input.oninput=()=>{status.textContent='';controls()};
+      skip.onclick=()=>{
+        if(recording){listening?.cancelInput();input.value=base;micDone();status.textContent='';return}
+        if(request){request.abort();request=null;controls();status.textContent='已保留回答';return}
+        dispose();
+      };
+      function merge(answer,line,next){
+        if(!active())return;
+        hush();
+        const prior=ta.value.trimEnd();
+        if(!prior.trim()){status.textContent='请先补上梦境正文';return}
+        const sentence=line.trim();
+        const piece=sentence+(/[。！？.!?…]$/.test(sentence)?'':'。');
+        ta.value=prior+'\n'+piece;
+        ta.dreamArt=null;
+        ta.scrollTop=ta.scrollHeight;
+        original.textContent+='\n'+answer;
+        asked.push({focus:current.focus,angle:current.angle});
+        const retry=review.querySelector('#entryRetryBtn');
+        const restore=review.querySelector('#entryRestoreBtn');
+        // Keep all user contributions available even after opting out of AI edits.
+        restore.onclick=()=>{const transcript=original.textContent;dispose();ta.value=transcript;ta.dreamArt=null;review.replaceChildren()};
+        retry.onclick=()=>{const transcript=original.textContent;dispose();ta.value=transcript;organizeEntry(ta,transcript)};
+        input.value='';controls();
+        if(next?.question&&next.focus&&answer.includes(next.focus)&&ta.value.includes(next.focus)&&asked.length<2&&next.angle!==current.angle){
+          prompt(next);
+          status.textContent='已补入正文，还可以再补充一次';
+        }else{
+          dispose();showToast('已补入正文，确认后再保存');
+        }
+      }
+      $('.literal').onclick=()=>{
+        if(!input.value.trim()||recording)return;
+        request?.abort();request=null;
+        merge(input.value.trim(),input.value.trim(),null);
+      };
+      send.onclick=async()=>{
+        const answer=input.value.trim(),text=ta.value.trim();
+        if(!active()||request||recording||!answer)return;
+        if(/^(?:我|真的|已经|有点|实在|也|完全|就|暂时)*(?:忘了|记不清了?|不记得了?|想不起来了?|想不到了?|不知道|没了|不想说了?|跳过|就这些|别问了)[啊呀吧了。，！…\s]*$/.test(answer)){
+          dispose();showToast('好，就记到这里');return;
+        }
+        if(!text.includes(current.focus)||text.length>6000||answer.length>800){
+          status.textContent='正文已变化或内容较长，可直接用原话';return;
+        }
+        hush();
+        const ctrl=request=new AbortController();
+        const timeout=setTimeout(()=>ctrl.abort(),25000);
+        controls();status.textContent='正在整理你补充的细节…';
+        try{
+          const res=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,
+            body:JSON.stringify({mode:'dream_followup',text,answer,asked:[...asked,{focus:current.focus,angle:current.angle}]})});
+          const data=await res.json();
+          if(!active()||request!==ctrl)return;
+          if(!res.ok||!data?.ok||typeof data.addition!=='string'||!data.addition.trim()||ctrl.signal.aborted)throw Error();
+          if(ta.value.trim()!==text||input.value.trim()!==answer)throw Error();
+          request=null;controls();
+          merge(answer,data.addition,data.followUp);
+        }catch{
+          if(!active()||request!==ctrl)return;
+          request=null;controls();status.textContent='回答还在，可以重试或直接用原话';
+        }finally{clearTimeout(timeout)}
+      };
+      prompt(item);
+    }
+
+
     function offerClarification(panel,ta,draft,raw){
       const item=draft?.clarification;
       if(!item||typeof item.fragment!=='string'||!item.fragment.trim()||!Array.isArray(item.options))return;
@@ -4001,6 +4302,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             if(ta.dreamArt)ta.dreamArt.content=ta.value;
           }
           card.remove();
+          offerDreamRecall(panel,ta,draft,raw);
         };
         group.append(b);
       }
@@ -4089,6 +4391,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         }
       };
       const restoreSnapshot=()=>{
+        recallSession?.dispose();
         ta.value=snapshot.text;ta.dreamArt=null;panel.classList.remove('voiceReview');
         if(dream){
           const tEl=document.getElementById('dmTitle'), dEl=document.getElementById('dmDetails'), cEl=document.getElementById('dmCustomEmotion');
@@ -4175,7 +4478,10 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           }
         }
         review.innerHTML=`<details><summary>查看原话</summary><p>${escapeHtml(rawText)}</p><div class="btn-row"><button type="button" class="btn btn-soft btn-sm" id="entryRestoreBtn">恢复原文</button><button type="button" class="btn btn-ghost btn-sm" id="entryRetryBtn">重新整理</button></div></details>`;
-        if(dream)offerClarification(panel,ta,draft,rawText);
+        if(dream){
+          offerClarification(panel,ta,draft,rawText);
+          if(!review.querySelector('.dreamClarify'))offerDreamRecall(panel,ta,draft,rawText);
+        }
         review.querySelector('#entryRestoreBtn').onclick=restoreSnapshot;
         review.querySelector('#entryRetryBtn').onclick=()=>{restoreSnapshot();organizeEntry(ta,rawText)};
         document.getElementById('modalTitle').textContent=dream?'确认梦境档案':'确认睡前小记';
@@ -5175,6 +5481,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.saveDreamEditor = function(editId) {
+      if(recallSession?.blocked()){showToast('请先确认这次补充');return}
       const date = document.getElementById('dmDate').value || todayStr();
       const title = document.getElementById('dmTitle').value.trim() || '无题之梦';
       const content = document.getElementById('dmContent').value.trim();
@@ -6351,19 +6658,23 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
     }
 
+    function callPhaseLabel() {
+        const labels = {
+          idle: state.call.muted ? '已静音' : (getActiveBedtimeNote()?.chatHistory?.length?'还想聊聊吗？':'今晚想聊些什么？'),
+          listening: '我在听…',
+          thinking: '让我想想…',
+          speaking: '轻点月亮可打断'
+        };
+        return labels[state.call.phase] || labels.idle;
+    }
+
     function updateCallStageDOM() {
       const stage = document.getElementById('bedtimeCallStage');
       if (!stage) return;
       stage.dataset.callPhase = state.call.phase;
       const stEl = document.getElementById('callStatusText');
       if (stEl) {
-        const labels = {
-          idle: state.call.muted ? '已静音 · 轻点或按住话筒继续说' : '轻点或按住话筒说话，AI 语音回应',
-          listening: '正在听你说…（松开或再点发送）',
-          thinking: '让我想想…',
-          speaking: '轻点月亮可打断'
-        };
-        stEl.textContent = labels[state.call.phase] || labels.idle;
+        stEl.textContent = callPhaseLabel();
       }
       const subEl = document.getElementById('callSubHint');
       if (subEl) subEl.textContent = state.call.statusText || '';
@@ -6661,9 +6972,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       state.call.phase = 'idle';
       state.call.interim = '';
       state.call.startedAt = Date.now();
-      state.call.statusText = canTranscribeHere()
-        ? '说完后松开，或再点一次发送'
-        : '点按或按住话筒就能直接和 AI 语音通话';
+      state.call.statusText = '说完后松开，或再点一次发送';
       if (canTranscribeHere()) prepareMandarin().catch(() => {});
       if (callTimerId !== null) clearInterval(callTimerId);
       callTimerId = setInterval(updateCallTimerDOM, 1000);
@@ -6883,45 +7192,28 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const voices = listChineseCallVoices();
         const savedUri = callVoice();
         const durationText = state.call.startedAt ? formatCountdown(Math.max(0, Date.now() - state.call.startedAt)) : '00:00';
-        const phaseLabels = {
-          idle: state.call.muted ? '已静音 · 轻点或按住话筒继续说' : '轻点或按住话筒说话，AI 语音回应',
-          listening: '正在听你说…（松开或再点发送）',
-          thinking: '让我想想…',
-          speaking: '轻点月亮可打断'
-        };
         return `
-          <div class="sub-nav">
-            <button class="back-btn" onclick="endBedtimeCall()">← 结束并返回</button>
-            <button type="button" class="back-btn" id="switchToTextChatBtn" onclick="toggleBedtimeChatMode('text')">打字模式</button>
-          </div>
-
-          <section class="callStage" id="bedtimeCallStage" data-call-phase="${state.call.phase}">
+          <section class="callStage" id="bedtimeCallStage" data-call-phase="${state.call.phase}" aria-label="聊聊心事">
             <div class="callTop">
-              <span class="callBadge"><span class="callLiveDot"></span>月光 AI 语音陪伴</span>
-              <span class="callBadge" id="callDuration">${durationText}</span>
+              <strong>聊聊心事</strong>
+              <span class="callBadge"><span class="callLiveDot"></span><span id="callDuration">${durationText}</span></span>
+              <button type="button" class="back-btn" id="switchToTextChatBtn" onclick="toggleBedtimeChatMode('text')">打字模式</button>
             </div>
-
-            <div class="callOrbWrap" role="button" tabindex="0" aria-label="AI 语音状态光球，播报时点击可打断" onclick="interruptCallSpeech()">
-              <span class="callOrbRing"></span>
-              <span class="callOrbRing r2"></span>
-              <div class="callOrbCore">${moonIcon('moon', 34)}</div>
-            </div>
-
-            <div class="callStatus" id="callStatusText">${escapeHtml(phaseLabels[state.call.phase] || phaseLabels.idle)}</div>
+            <button type="button" class="callOrbWrap" aria-label="打断语音回复" onclick="interruptCallSpeech()">${voiceMoon()}</button>
+            <div class="callStatus" id="callStatusText">${escapeHtml(callPhaseLabel())}</div>
             <div class="callSubHint" id="callSubHint">${escapeHtml(state.call.statusText || '')}</div>
 
             <div class="callTranscript" id="bedtimeChatBox" aria-live="polite">
-              <div class="callTurn ai">我在，今天过得怎么样？</div>
+
               ${history.map(m => `
                 <div class="callTurn ${m.role === 'assistant' ? 'ai' : 'user'}">${escapeHtml(m.content)}</div>
               `).join('')}
               <div class="callTurn interim" id="callInterimTurn" ${state.call.interim ? '' : 'hidden'}>${escapeHtml(state.call.interim)}</div>
-              ${state.bedtimeChatSending ? `<div class="callTurn ai" style="opacity:.75;">让我想想…</div>` : ''}
             </div>
 
             <div class="callDock">
               <button type="button" class="callCtrlBtn ${state.call.muted ? 'is-muted' : ''}" id="callMuteBtn" onclick="toggleCallMute()" aria-pressed="${state.call.muted}">
-                <span class="ctrlIcon">${state.call.muted ? '🔇' : '🔊'}</span>
+                <span class="ctrlIcon">${moonIcon(state.call.muted?'silent':'volume',21)}</span>
                 <span>${state.call.muted ? '已静音' : '声音开'}</span>
               </button>
               <button type="button" class="callMicBtn ${state.call.phase === 'listening' ? 'live' : ''}" id="callMicBtn"
@@ -6932,13 +7224,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
                 <span>${state.call.phase === 'listening' ? '说完了，发送' : (state.call.phase === 'thinking' ? '思考中…' : '按住 / 点按说话')}</span>
               </button>
               <button type="button" class="callCtrlBtn hangup" id="callHangupBtn" onclick="endBedtimeCall()">
-                <span class="ctrlIcon">✕</span>
+                <span class="ctrlIcon">${moonIcon('hang',24)}</span>
                 <span>挂断保存</span>
               </button>
             </div>
 
             <div class="callFooterRow">
-              <button type="button" class="glass-pill" onclick="replayLastCallReply()">🔊 重播上句</button>
+              <button type="button" class="glass-pill" onclick="replayLastCallReply()">${moonIcon('volume',16)} 重播上句</button>
               ${voices.length ? `
                 <label style="display:inline-flex;align-items:center;gap:6px;">
                   <span>音色</span>
@@ -6947,10 +7239,10 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
                     ${voices.map(v => `<option value="${escapeHtml(v.voiceURI)}" ${v.voiceURI === savedUri ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
                   </select>
                 </label>
-              ` : `<span>对话将自动记入睡前小记</span>`}
+              ` : `<span>月光 · 云端</span>`}
             </div>
+            <div class="callDisclaimer">云端朗读 AI 回复 · 对话自动存入睡前小记</div>
           </section>
-          <div class="callDisclaimer">云端语音仅合成 AI 回复。对话自动存入睡前小记。</div>
         `;
       }
 
