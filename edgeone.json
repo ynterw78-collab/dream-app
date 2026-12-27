@@ -1,5 +1,6 @@
 {
   "cloudFunctions": {
+    "externalNodeModules": ["sherpa-onnx-node"],
     "nodejs": {
       "maxDuration": 90
     }
