@@ -70,8 +70,8 @@ export async function onRequest({ request, env }) {
         provider: musicUrl ? '外部 AI 音乐服务代理' : `${llmProvider} 编曲 + 本地柔和合成器`
       },
       tts: {
-        configured: Boolean(e.TTS_API_KEY && e.TTS_API_URL),
-        provider: (e.TTS_API_KEY && e.TTS_API_URL) ? '云端自然语音合成代理' : '本机中文自然语音合成'
+        configured: Boolean(e.TTS_API_KEY && e.TTS_API_URL) || e.TTS_DISABLED !== '1',
+        provider: (e.TTS_API_KEY && e.TTS_API_URL) ? '云端自然语音合成代理' : (e.TTS_DISABLED === '1' ? '本机中文自然语音合成' : '月光 · 云端普通话')
       },
       community: {
         configured: hasCloudStorage,

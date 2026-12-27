@@ -1732,6 +1732,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     @keyframes voicePulse{to{transform:scaleY(.21);opacity:.6}}
     .voiceSheet .voiceHint{min-height:36px;font-size:15px;color:#fff;font-weight:600;text-shadow:0 1px 4px #264273;margin:0 0 10px}.voiceHint:not(:empty){overflow-wrap:anywhere}.voiceSheet[data-phase=idle] .voiceHint{color:#102f60;text-shadow:none}
     .holdKey{background:linear-gradient(150deg,#fff,#d9edff);width:96px;height:96px;border-radius:50%;box-shadow:0 0 0 9px #ffffff38,0 0 0 18px #ffffff18,0 12px 35px #173b7244;border:1px solid white;color:#224e8f;display:grid;place-items:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:transform .2s}
+    .voiceSheet.hasMeter[data-phase=live] .voiceBars i{animation:none;transform:scaleY(var(--power,.15));transition:transform .105s linear}
+    .voiceSheet.tapRecording .holdKey svg{display:none}
+    .voiceSheet.tapRecording .holdKey:after{content:'';width:23px;height:23px;border-radius:6px;background:currentColor}
+    .voiceSheet .voiceLinks{width:100%;gap:clamp(11px,4vw,20px);min-height:44px}
+    .voiceSheet .voiceLinks .voiceHands{background:transparent;border:0;padding:0 3px;cursor:pointer}
+    .voiceSheet .voiceHint{font-variant-numeric:tabular-nums}
+    .voiceSheet .voiceWords{overscroll-behavior:contain;scrollbar-width:thin}
+    .voiceSheet.withWords .voiceSky{margin-block:12px 14px}
     .holdKey svg{width:36px;height:36px;pointer-events:none}
     [data-phase=live] .holdKey{transform:scale(1.09);color:#fff;background:#224d8e}
     [data-phase=cancel] .holdKey{background:#a34456;color:#fff}
@@ -2437,8 +2445,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         startedAt: 0,
         interim: '',
         statusText: '按住或轻点话筒开始说话，松开后 AI 直接语音回复',
-        voiceUri: '',
-        serverTts: null // null = unknown | true | false
+        voiceUri: ''
       },
 
       // 音频状态
@@ -3573,7 +3580,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     // The journal editor stays out of view until transcription and optional review finish.
     // Load the local Mandarin model only for dictation. The worker receives PCM,
     // while the AI endpoint receives only the text approved for organization.
-    let mandarinReady=null, mandarinModel=null;
+    let mandarinReady=null, mandarinModel=null, modelProgress='';
+    window.warmMandarin=function warmMandarin(){
+      if(canTranscribeHere()&&!mandarinReady)prepareMandarin().catch(()=>{});
+    }
+    // Only warm a previously installed model. Never prompt for the mic on page load.
+    if(StorageAdapter.get('dreamVoiceInstalled')==='022'&&!navigator.connection?.saveData){
+      const warm=()=>{if(!document.hidden&&state.tab==='dreams')warmMandarin()};
+      if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,1200);
+    }
     function canTranscribeHere(){
       return !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia &&
         (window.AudioContext||window.webkitAudioContext) && window.WebAssembly &&
@@ -3583,11 +3598,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       if(mandarinReady)return mandarinReady;
       mandarinReady=new Promise((resolve,reject)=>{
         let model, settled=false;
+        modelProgress='准备语音包';
         const timeout=setTimeout(fail,120000);
         function fail(){
           if(settled)return;
           settled=true;clearTimeout(timeout);
           model?.worker?.terminate();
+          try{StorageAdapter.remove('dreamVoiceInstalled')}catch{}
           reject(new Error('local-model'));
         }
         function init(){
@@ -3595,6 +3612,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           try{
             model=new window.Vosk.Model('/speech/mandarin-022.parts.json',-2);
             model.on('error',fail);
+            model.on('dreamProgress',m=>{
+              modelProgress=m.done===m.total?'启动识别':'载入语音包 '+m.done+'/'+m.total;
+              const holder=document.querySelector('.voiceOpen .voiceSheet');
+              if(!holder)return;
+              if(holder.dataset.phase==='ending')holder.querySelector('.voiceHint').textContent=modelProgress+' · 录音已结束';
+              if(holder.dataset.phase==='idle')holder.querySelector('.voiceHint').textContent='按住就能说 · '+modelProgress;
+            });
             model.worker?.addEventListener('error',()=>{
               if(mandarinModel===model){mandarinReady=null;mandarinModel=null}
               fail();
@@ -3602,7 +3626,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             model.on('load',m=>{
               if(settled)return;
               if(!m.result){fail();return}
-              settled=true;clearTimeout(timeout);mandarinModel=model;resolve(model);
+              settled=true;clearTimeout(timeout);mandarinModel=model;
+              try{StorageAdapter.set('dreamVoiceInstalled','022')}catch{}
+              resolve(model);
             });
           }catch{fail()}
         }
@@ -3639,9 +3665,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           recognizer.on('error',()=>this.fail('local-model'));
           recognizer.on('partialresult',m=>this.accept(m.result?.partial,false));
           recognizer.on('result',m=>this.accept(m.result?.text,true));
-          for(const data of this.queue)this.feed(data);
-          this.queue.length=0;
-          this.finalize();
+          // Hand off buffered sound in small batches, preserving order across release.
+          const drainQueue=()=>{
+            if(this.closed)return;
+            for(const data of this.queue.splice(0,12))this.decode(data);
+            if(this.queue.length){setTimeout(drainQueue,0);return}
+            this.backlog=false;
+            this.finalize();
+          };
+          this.backlog=true;drainQueue();
         }).catch(()=>this.fail('local-model'));
       }
       async capture(){
@@ -3666,11 +3698,20 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
       feed(data){
         if(this.closed||this.finalSent||!data.length)return;
-        if(!this.decoder){
+        if(this.onlevel&&!this.stopped){
+          let power=0;
+          for(let i=0;i<data.length;i+=4)power+=data[i]*data[i];
+          this.onlevel(Math.min(1,Math.sqrt(power/Math.ceil(data.length/4))*10));
+        }
+        if(!this.decoder||this.backlog){
           this.queuedSamples+=data.length;
           if(this.queuedSamples>this.rate*120){this.fail('local-model');return}
           this.queue.push(data);return;
         }
+        this.decode(data);
+      }
+      decode(data){
+        if(this.closed)return;
         try{this.sent++;this.decoder.acceptWaveformFloat(data,this.rate)}
         catch{this.fail('local-model')}
       }
@@ -3716,7 +3757,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         this.drained=true;this.disconnect();this.finalize();
       }
       finalize(){
-        if(!this.decoder||!this.drained||this.closed||this.finalSent)return;
+        if(!this.decoder||this.backlog||!this.drained||this.closed||this.finalSent)return;
         this.finalSent=true;
         try{this.decoder.retrieveFinalResult()}catch{this.fail('local-model')}
       }
@@ -3757,7 +3798,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           <div class="voiceHint" role="status"></div>
           <button class="holdKey" type="button" aria-label="按住说话，松开整理" aria-pressed="false">${micIcon}</button>
           <button class="voiceCancel btn btn-soft" type="button" hidden>取消整理，保留原文</button>
-          <div class="voiceLinks"><button type="button" class="voiceType">改用打字</button>
+          <div class="voiceLinks"><button type="button" class="voiceHands" hidden>免按住</button><button type="button" class="voiceType">打字</button>
             <label><input type="checkbox" class="voiceAuto" ${visitPrefs.get('journalAI')==='off'?'':'checked'}>松开自动整理</label></div>
           <div class="voicePrivacy">${local?'本机识别普通话，录音不上传。':'浏览器可能通过语音服务识别，梦册不保存录音。'}开启整理后，仅将文字发给 AI。</div>
         </div>
@@ -3765,10 +3806,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const root=panel.querySelector('.voiceSheet'), $=sel=>root.querySelector(sel);
       const key=$('.holdKey'), hint=$('.voiceHint'), words=$('.voiceWords'), auto=$('.voiceAuto');
       const status=panel.querySelector('.entryBox small'), mic=panel.querySelector('.entryMic');
-      const idleText='按住说话';
+      const idleText='按住说话 · 上滑取消';
+      const hands=$('.voiceHands');
+      function tapMode(){return owner==='hands'||owner==='assist'}
+      function paintLevel(level){
+        root.style.setProperty('--power',String(.11+.89*Math.sqrt(level)));
+      }
       let owner=null, base='', waiting=false, ended=false, cancelSlide=false, startY=0, recording=null;
       const alive=()=>root.isConnected&&sheet.parentElement.classList.contains('open');
       function showWords(t){
+        if(words.textContent===t)return;
         words.textContent=t;
         root.classList.toggle('withWords',!!t);
         words.scrollTop=words.scrollHeight;
@@ -3778,7 +3825,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         hint.textContent=message;
         key.setAttribute('aria-pressed',String(p==='live'));
         auto.disabled=p!=='idle';
-        $('.voiceType').disabled=p!=='idle';
+        $('.voiceType').hidden=p!=='idle';
+        $('label').hidden=p!=='idle';
+        hands.hidden=!supported||(p!=='idle'&&!tapMode());
+        hands.textContent=tapMode()?'取消这段':'免按住';
+        root.classList.toggle('tapRecording',tapMode());
+        key.setAttribute('aria-label',tapMode()?'轻点结束录音':'按住说话，松开结束');
+        if(p==='idle')root.style.removeProperty('--power');
         $('.voiceCancel').hidden=p!=='busy';
         key.hidden=p==='busy'||!supported;
       }
@@ -3794,6 +3847,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       function leaveForText(){
         edit(dream?'写下梦境':'睡前小记');
       }
+      hands.onclick=()=>{
+        if(tapMode())release(owner,true);else start('hands',0);
+      };
       $('.voiceType').onclick=leaveForText;
       auto.onchange=()=>visitPrefs.set('journalAI',auto.checked?'on':'off');
       $('.voiceCancel').onclick=()=>{activeOrganizeAbort?.();leaveForText()};
@@ -3826,7 +3882,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         }
         waiting=true;
         phase('busy',dream?'正在整理梦里的片段…':'正在整理今晚的心事…');
-        const notice=setTimeout(()=>{if(alive())hint.textContent='原话已保留，也可以先手动编辑'},10000);
+        const notice=setTimeout(()=>{if(alive())hint.textContent='原话已保留，可先编辑'},4500);
         showWords(ta.value);
         visitPrefs.set('smartFillOK','1');
         organizeEntry(ta).finally(()=>{
@@ -3853,14 +3909,23 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if(!alive()||owner!==null||waiting||listening||root.dataset.phase!=='idle')return;
         if(state.audio.playing)SoundEngine.stop(true);
         owner=token;base=ta.value;startY=y;cancelSlide=false;ended=false;
-        phase('pending','正在开启麦克风…');
+        phase('pending',tapMode()?'允许麦克风后就能说':'正在开启麦克风…');
+        root.classList.toggle('hasMeter',local);
+        paintLevel(0);
         // Consent is shown on the press surface. Never persist a raw recording.
         dictate(mic,ta.id,null,()=>{
           ended=true;showWords(ta.value);
-          if(owner!==null)phase('held','已听完，松开继续');
+          if(tapMode())owner=null;else if(owner!==null)phase('held','已听完，松开继续');
           finish();
         },{
-          tick(time){if(owner!==null)phase(cancelSlide?'cancel':'live',cancelSlide?'松开取消':time+(local&&!mandarinModel?'　正在听 · 载入语音包':'　松开结束 · 上滑取消'))},
+          level:paintLevel,
+          tick(time){
+            if(owner===null)return;
+            const action=tapMode()?'轻点话筒结束':'松开结束';
+            const detail=local&&!mandarinModel?' · '+modelProgress:'';
+            phase(cancelSlide?'cancel':'live',cancelSlide?'松开取消':time+'　'+action+detail);
+            if(time==='02:00')release(owner);
+          },
           update(interim){showWords(ta.value+interim)},
           error(){reset(status.textContent)},
           abort(){reset('已暂停，按住继续说')}
@@ -3884,7 +3949,9 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
       key.oncontextmenu=e=>e.preventDefault();
       key.addEventListener('pointerdown',e=>{
-        if(e.button!==0||e.isPrimary===false||owner!==null)return;
+        if(e.button!==0||e.isPrimary===false)return;
+        if(tapMode()){e.preventDefault();release(owner);return}
+        if(owner!==null)return;
         e.preventDefault();try{key.setPointerCapture(e.pointerId)}catch{}
         start(e.pointerId,e.clientY);
       });
@@ -3895,11 +3962,11 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       });
       key.addEventListener('pointerup',e=>release(e.pointerId));
       for(const type of ['pointercancel','lostpointercapture'])key.addEventListener(type,e=>release(e.pointerId,true));
-      key.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)start('keyboard',0)}};
+      key.onkeydown=e=>{if(tapMode()&&[' ','Enter'].includes(e.key)){e.preventDefault();release(owner);return}if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)start('keyboard',0)}};
       key.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();release('keyboard')}};
       key.onblur=()=>release('keyboard',true);
       // Screen readers dispatch activation without pointer events.
-      key.onclick=e=>{if(e.detail===0&&!e.pointerType){if(owner==='assist')release('assist');else start('assist',0)}};
+      key.onclick=e=>{if(e.detail===0&&!e.pointerType){if(tapMode())release(owner);else start('assist',0)}};
     }
 
     function offerClarification(panel,ta,draft,raw){
@@ -4150,13 +4217,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const entry=btn.classList.contains('entryMic');
       const idleLabel=complete?'继续说':'语音输入';
       const pendingStatus='请允许麦克风权限…';
+      if(local&&hold)rec.onlevel=hold.level;
       listening=rec;rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;
       btn.setAttribute('aria-busy','true');
       if(entry)btn.setAttribute('aria-label','等待麦克风授权，点击取消');
       else btn.textContent='等待授权…';
       status.textContent=pendingStatus;
       const stopClock=()=>{if(clock!==null){clearInterval(clock);clock=null}};
-      const detach=()=>{rec.onstart=rec.onaudiostart=rec.onresult=rec.onend=rec.onerror=null};
+      const detach=()=>{rec.onlevel=rec.onstart=rec.onaudiostart=rec.onresult=rec.onend=rec.onerror=null};
       const tick=()=>{
         if(closed||!started||stopping||listening!==rec){stopClock();return}
         if(hold){hold.tick(formatCountdown(Date.now()-start));return}
@@ -4221,13 +4289,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         if(!input.isConnected){rec.cancelInput();return}
         if(!started)beginListening();
         // The Web Speech result list contains all final segments plus the latest provisional tail.
-        let tail='';
+        let tail='',newFinal=false;
         for(let k=0;k<e.results.length;k++){
           const r=e.results[k], phrase=r?.[0]?.transcript||'';
           if(!phrase||committed.has(k))continue;
-          if(r.isFinal){committed.add(k);appendSpeech(phrase)}
+          if(r.isFinal){newFinal=true;committed.add(k);appendSpeech(phrase)}
           else tail+=phrase;
         }
+        if(!newFinal&&(!tail||tail===interim))return;
         interim=tail;
         status.textContent=interim;
         status.scrollTop=status.scrollHeight;
@@ -4553,7 +4622,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
               <h2>醒来之后，梦还在这里。</h2>
               <div class="journalBar">
                 <button class="typeEntry" onclick="journalEntry(false,'dreams')">${moonIcon('pen',15)}打字记录</button>
-                <button class="speakEntry" onclick="journalEntry(true,'dreams')" aria-label="语音记梦">
+                <button class="speakEntry" onpointerdown="warmMandarin()" onclick="journalEntry(true,'dreams')" aria-label="语音记梦">
                   <span class="moonKey"><i aria-hidden="true">✦</i>${micIcon}</span>
                   <strong>说一个梦</strong>
                 </button>
@@ -6262,12 +6331,16 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       return n;
     }
 
+    const isTingting=value=>/ting[\s._-]*ting|婷\s*婷/i.test(value||'');
+    if(isTingting(StorageAdapter.get('dreamCallVoice'))){
+      try{StorageAdapter.remove('dreamCallVoice')}catch{}
+    }
     function listChineseCallVoices() {
       const synth = safeSpeech();
       if (!synth?.getVoices) return [];
-      const rank = v => /natural|neural|premium|增强|优质|自然|晓晓|xiaoxiao|siri/i.test(v.name) ? 3 : /tingting|婷婷|晓伊|xiaoyi/i.test(v.name) ? 2 : 1;
+      const rank = v => /natural|neural|premium|增强|优质|自然|晓晓|xiaoxiao|siri/i.test(v.name) ? 3 : /晓伊|xiaoyi/i.test(v.name) ? 2 : 1;
       return (synth.getVoices() || [])
-        .filter(v => /^(zh[-_](CN|Hans)|cmn|zh$)/i.test(v.lang))
+        .filter(v => !isTingting(v.name+' '+v.voiceURI) && /^(zh[-_](CN|Hans)|cmn|zh$)/i.test(v.lang))
         .sort((a, b) => rank(b) - rank(a));
     }
 
@@ -6287,8 +6360,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const labels = {
           idle: state.call.muted ? '已静音 · 轻点或按住话筒继续说' : '轻点或按住话筒说话，AI 语音回应',
           listening: '正在听你说…（松开或再点发送）',
-          thinking: '正在轻声思考回应…',
-          speaking: 'AI 正在语音回复（轻点光球可打断）'
+          thinking: '让我想想…',
+          speaking: '轻点月亮可打断'
         };
         stEl.textContent = labels[state.call.phase] || labels.idle;
       }
@@ -6310,14 +6383,99 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       }
     }
 
+    // Keep a playback context unlocked by the call gesture on mobile browsers.
+    let voiceContext=null,voiceSource=null,callGeneration=0,lastClip=null;
+    function unlockVoice(){
+      if(state.call.muted||state.health?.services?.tts?.configured===false)return;
+      try{
+        const Context=window.AudioContext||window.webkitAudioContext;
+        if(!Context)return;
+        if(!voiceContext||voiceContext.state==='closed')voiceContext=new Context();
+        if(voiceContext.state!=='running')voiceContext.resume()?.catch(()=>{});
+      }catch{}
+    }
+    function releasePlayback(){
+      if(voiceSource){
+        voiceSource.onended=null;
+        try{voiceSource.stop();voiceSource.disconnect()}catch{}
+        voiceSource=null;
+      }
+      if(callAudioEl){
+        callAudioEl.onended=callAudioEl.onerror=null;
+        try{callAudioEl.pause();callAudioEl.removeAttribute('src')}catch{}
+        callAudioEl=null;
+      }
+      if(callAudioUrl){URL.revokeObjectURL(callAudioUrl);callAudioUrl=''}
+    }
+    function callVoice(){
+      const uri=state.call.voiceUri||StorageAdapter.get('dreamCallVoice');
+      return uri&&listChineseCallVoices().some(v=>v.voiceURI===uri)?uri:'';
+    }
+    async function playCloudVoice(text,token){
+      const valid=()=>token===callSpeechToken&&!state.call.muted&&state.call.active&&
+        state.bedtimeChatMode==='call'&&state.subView==='bedtimeChat'&&document.visibilityState!=='hidden';
+      const ctrl=callTtsAbort=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),11500);
+      try{
+        let blob=lastClip?.text===text?lastClip.blob:null;
+        if(!blob){
+          const res=await fetch(apiUrl('/api/tts'),{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({voice:'moon',text}),signal:ctrl.signal
+          });
+          if(!valid())return;
+          if(!res.ok||!/^audio\//i.test(res.headers.get('content-type')||''))throw Error('audio unavailable');
+          blob=await res.blob();
+          if(!valid())return;
+          if(blob.size<44)throw Error('empty audio');
+        }
+        const done=()=>{
+          if(!valid())return;
+          releasePlayback();
+          state.call.phase='idle';
+          state.call.statusText='想继续聊，轻点话筒就好';
+          updateCallStageDOM();
+        };
+        const started=()=>{
+          if(!valid())return;
+          lastClip={text,blob};
+          state.call.phase='speaking';
+          state.call.statusText='月光 · 云端语音';
+          updateCallStageDOM();
+        };
+        if(voiceContext?.state==='running'&&voiceContext.decodeAudioData){
+          const ctx=voiceContext;
+          const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
+          if(!valid())return;
+          const src=voiceSource=ctx.createBufferSource();
+          src.buffer=decoded;
+          src.connect(ctx.destination);
+          src.onended=done;
+          src.start();started();
+        }else{
+          callAudioUrl=URL.createObjectURL(blob);
+          const player=callAudioEl=new Audio(callAudioUrl);
+          player.onended=done;
+          player.onerror=()=>{
+            if(!valid()||player!==callAudioEl)return;
+            releasePlayback();
+            lastClip=null;
+            speakCallReply(text,true);
+          };
+          await player.play();
+          if(player===callAudioEl)started();
+        }
+      }finally{
+        clearTimeout(timer);
+        if(callTtsAbort===ctrl)callTtsAbort=null;
+      }
+    }
+
+
     function stopCallSpeech() {
       callSpeechToken += 1;
       if (callTtsAbort) { try { callTtsAbort.abort(); } catch {} callTtsAbort = null; }
-      if (callAudioEl) {
-        try { callAudioEl.pause(); callAudioEl.src = ''; } catch {}
-        callAudioEl = null;
-      }
-      if (callAudioUrl) { try { URL.revokeObjectURL(callAudioUrl); } catch {} callAudioUrl = ''; }
+      releasePlayback();
       try { safeSpeech()?.cancel?.(); } catch {}
       if (state.call.phase === 'speaking') {
         state.call.phase = 'idle';
@@ -6338,20 +6496,25 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     }
 
     function stopBedtimeCallResources(resetActive = true) {
+      callGeneration++;
       stopCallCapture(true);
       stopCallSpeech();
+      lastClip=null;
+      if(voiceContext){try{voiceContext.close()?.catch(()=>{})}catch{} voiceContext=null}
       if (callTimerId !== null) { clearInterval(callTimerId); callTimerId = null; }
       state.call.interim = '';
       if (resetActive) {
         state.call.active = false;
         state.call.phase = 'idle';
         state.call.startedAt = 0;
-      } else if (state.call.phase === 'listening') {
+      } else if (state.call.phase === 'listening' || state.call.phase === 'thinking') {
         state.call.phase = 'idle';
+        state.call.statusText='通话已暂停，轻点话筒继续';
+        updateCallStageDOM();
       }
     }
 
-    async function speakCallReply(text) {
+    async function speakCallReply(text,deviceOnly=false) {
       const cleanText = String(text || '').trim();
       if (!cleanText || state.call.muted || state.subView !== 'bedtimeChat' || state.bedtimeChatMode !== 'call') {
         if (state.call.phase === 'speaking' || state.call.phase === 'thinking') {
@@ -6363,45 +6526,22 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       stopCallSpeech();
       const token = ++callSpeechToken;
       state.call.phase = 'speaking';
-      state.call.statusText = '月光 AI 正在回应你…';
+      state.call.statusText = '正在准备语音…';
       updateCallStageDOM();
 
-      // 优先使用已配置的服务端自然 TTS（若未配置则零开销直走本机中文自然音色）
-      if (state.health?.services?.tts?.configured && state.call.serverTts !== false && window.location.protocol !== 'file:') {
-        const ctrl = new AbortController();
-        callTtsAbort = ctrl;
-        try {
-          const res = await fetch(apiUrl('/api/tts'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: cleanText.slice(0, 600) }),
-            signal: ctrl.signal
-          });
-          if (token !== callSpeechToken) return;
-          if (res.ok && (res.headers.get('content-type') || '').includes('audio')) {
-            const blob = await res.blob();
-            if (token !== callSpeechToken) return;
-            state.call.serverTts = true;
-            callAudioUrl = URL.createObjectURL(blob);
-            callAudioEl = new Audio(callAudioUrl);
-            callAudioEl.onended = callAudioEl.onerror = () => {
-              if (token !== callSpeechToken) return;
-              state.call.phase = 'idle';
-              state.call.statusText = '轻点或按住话筒，继续聊聊吧';
-              updateCallStageDOM();
-            };
-            await callAudioEl.play();
-            return;
-          }
-          if (res.status === 404 || res.status === 503) state.call.serverTts = false;
-        } catch {
-          if (token !== callSpeechToken) return;
-        } finally {
-          if (callTtsAbort === ctrl) callTtsAbort = null;
+      const automatic=!callVoice();
+      if(!deviceOnly&&automatic&&state.health?.services?.tts?.configured!==false&&location.protocol!=='file:'&&cleanText.length<=160){
+        try{
+          await playCloudVoice(cleanText,token);
+          return;
+        }catch{
+          if(token!==callSpeechToken||document.visibilityState==='hidden')return;
+          releasePlayback();
+          lastClip=null;
         }
       }
-
-      // 零额外费用默认方案：浏览器中文自然语音合成（分句播报避免长句截断）
+      state.call.statusText=automatic?'已切换为设备语音':'设备语音';
+      updateCallStageDOM();
       const synth = safeSpeech();
       if (!synth || !window.SpeechSynthesisUtterance) {
         state.call.phase = 'idle';
@@ -6410,8 +6550,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         return;
       }
       const voices = listChineseCallVoices();
-      const savedUri = state.call.voiceUri || StorageAdapter.get('dreamCallVoice') || StorageAdapter.get('dreamGuideVoice') || '';
+      const savedUri = callVoice();
       const chosen = voices.find(v => v.voiceURI === savedUri) || voices[0] || null;
+      if(!chosen && synth.getVoices?.().some(v=>isTingting(v.name+' '+v.voiceURI))){
+        state.call.phase='idle';
+        state.call.statusText='暂时无法播放，轻点重播试试';
+        updateCallStageDOM();
+        return;
+      }
       const chunks = cleanText.split(/(?<=[。！？；\n])/).map(s => s.trim()).filter(Boolean);
       const list = chunks.length ? chunks : [cleanText];
 
@@ -6448,13 +6594,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     }
 
     window.setCallVoiceUri = function(uri) {
-      state.call.voiceUri = uri || '';
+      if(state.call.phase==='speaking')stopCallSpeech();
+      state.call.voiceUri = isTingting(uri)?'':(uri||'');
       try { StorageAdapter.set('dreamCallVoice', state.call.voiceUri); } catch {}
     };
 
     window.toggleCallMute = function() {
       state.call.muted = !state.call.muted;
-      if (state.call.muted) stopCallSpeech();
+      if (state.call.muted) stopCallSpeech();else unlockVoice();
       state.call.statusText = state.call.muted ? '已静音 AI 语音，仍会实时显示文字字幕' : '已开启 AI 语音回复';
       render();
     };
@@ -6466,15 +6613,19 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.replayLastCallReply = function() {
+      if(state.call.phase==='listening'||state.bedtimeChatSending)return;
       const n = getActiveBedtimeNote();
       const hist = Array.isArray(n?.chatHistory) ? n.chatHistory : [];
       const lastAi = [...hist].reverse().find(m => m.role === 'assistant');
-      const text = lastAi?.content || '夜深了，我在这里陪你。今晚有什么想说的心事，都可以慢慢告诉我。';
-      if (state.call.muted) state.call.muted = false;
+      const text = lastAi?.content || '我在，今天过得怎么样？';
+      if (state.call.muted) toggleCallMute();
+      unlockVoice();
       speakCallReply(text);
     };
 
     window.openBedtimeCall = function(noteId = null) {
+      if(state.call.active)stopBedtimeCallResources();
+      unlockVoice();
       if (state.audio.playing) SoundEngine.stop(true);
       syncStateWithDisk();
       let targetId = noteId;
@@ -6511,7 +6662,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       state.call.interim = '';
       state.call.startedAt = Date.now();
       state.call.statusText = canTranscribeHere()
-        ? '本机离线普通话识别就绪，点按或按住话筒就能说话'
+        ? '说完后松开，或再点一次发送'
         : '点按或按住话筒就能直接和 AI 语音通话';
       if (canTranscribeHere()) prepareMandarin().catch(() => {});
       if (callTimerId !== null) clearInterval(callTimerId);
@@ -6532,6 +6683,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         scrollBedtimeChatBottom();
         setTimeout(() => document.getElementById('bedtimeChatInput')?.focus(), 40);
       } else {
+        unlockVoice();
         state.bedtimeChatMode = 'call';
         state.call.active = true;
         state.call.phase = 'idle';
@@ -6578,6 +6730,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
     };
 
     window.startCallVoiceInput = function() {
+      unlockVoice();
       if (state.call.phase === 'thinking' || state.call.phase === 'listening') return;
       stopCallSpeech();
       if (state.audio.playing) SoundEngine.stop(true);
@@ -6728,13 +6881,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
 
       if (isCall) {
         const voices = listChineseCallVoices();
-        const savedUri = state.call.voiceUri || StorageAdapter.get('dreamCallVoice') || StorageAdapter.get('dreamGuideVoice') || '';
+        const savedUri = callVoice();
         const durationText = state.call.startedAt ? formatCountdown(Math.max(0, Date.now() - state.call.startedAt)) : '00:00';
         const phaseLabels = {
           idle: state.call.muted ? '已静音 · 轻点或按住话筒继续说' : '轻点或按住话筒说话，AI 语音回应',
           listening: '正在听你说…（松开或再点发送）',
-          thinking: '正在轻声思考回应…',
-          speaking: 'AI 正在语音回复（轻点光球可打断）'
+          thinking: '让我想想…',
+          speaking: '轻点月亮可打断'
         };
         return `
           <div class="sub-nav">
@@ -6758,12 +6911,12 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
             <div class="callSubHint" id="callSubHint">${escapeHtml(state.call.statusText || '')}</div>
 
             <div class="callTranscript" id="bedtimeChatBox" aria-live="polite">
-              <div class="callTurn ai">夜深了，我在这里听你说。不用组织语言，想到什么就直接说吧。</div>
+              <div class="callTurn ai">我在，今天过得怎么样？</div>
               ${history.map(m => `
                 <div class="callTurn ${m.role === 'assistant' ? 'ai' : 'user'}">${escapeHtml(m.content)}</div>
               `).join('')}
               <div class="callTurn interim" id="callInterimTurn" ${state.call.interim ? '' : 'hidden'}>${escapeHtml(state.call.interim)}</div>
-              ${state.bedtimeChatSending ? `<div class="callTurn ai" style="opacity:.75;">正在轻声思考回应…</div>` : ''}
+              ${state.bedtimeChatSending ? `<div class="callTurn ai" style="opacity:.75;">让我想想…</div>` : ''}
             </div>
 
             <div class="callDock">
@@ -6790,14 +6943,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
                 <label style="display:inline-flex;align-items:center;gap:6px;">
                   <span>音色</span>
                   <select aria-label="选择AI通话音色" onchange="setCallVoiceUri(this.value)">
-                    <option value="">自动优选</option>
+                    <option value="">月光 · 云端</option>
                     ${voices.map(v => `<option value="${escapeHtml(v.voiceURI)}" ${v.voiceURI === savedUri ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
                   </select>
                 </label>
               ` : `<span>对话将自动记入睡前小记</span>`}
             </div>
           </section>
-          <div class="callDisclaimer">仅作睡前情绪陪伴与自我整理，不构成医学或心理诊断。</div>
+          <div class="callDisclaimer">云端语音仅合成 AI 回复。对话自动存入睡前小记。</div>
         `;
       }
 
@@ -6868,12 +7021,14 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       state.bedtimeChatSending = true;
       if (state.bedtimeChatMode === 'call') {
         state.call.phase = 'thinking';
-        state.call.statusText = 'AI 正在轻声思考回应…';
+        state.call.statusText = '让我想想…';
       }
       saveData();
       render();
       scrollBedtimeChatBottom();
 
+      const generation=callGeneration;
+      const voiceTurn=state.bedtimeChatMode==='call';
       let replyText = '';
       try {
         const res = await fetch(apiUrl('/api/chat'), {
@@ -6906,7 +7061,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           if (state.bedtimeChatMode === 'call' && !replyText) state.call.phase = 'idle';
           render();
           scrollBedtimeChatBottom();
-          if (state.bedtimeChatMode === 'call' && replyText) {
+          if (voiceTurn && generation===callGeneration && state.activeBedtimeChatId===n.id &&
+              state.call.active && state.bedtimeChatMode === 'call' && replyText && document.visibilityState!=='hidden' && !callRec) {
             speakCallReply(replyText);
           }
         }

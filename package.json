@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "sherpa-onnx-node": "2.0.4",
     "@edgeone/pages-blob": "^0.0.21"
   }
 }

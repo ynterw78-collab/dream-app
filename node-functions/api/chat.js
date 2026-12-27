@@ -236,7 +236,7 @@ export async function onRequest(context) {
       {
         role: 'system',
         content: `你是「美梦成真 Dream」的睡前 AI 聊天伙伴。回复可能被直接朗读，请用自然、平等、温和的中文口语，像在电话里接话。用户标注的心情仅供参考，未标注时不猜测：${JSON.stringify(mood)}。
-1. 接着对方刚才说的一件具体的事聊。通常一到三句，约二十到六十字。不要重复对方整句话、套用安慰模板或每轮都提问。最多问一个贴近当下的问题。口述转写若有明显歧义，轻声确认，不擅自补全。
+1. 接着对方刚才说的一件具体的事聊。一般用一两句自然的短句，十五到四十字，最多八十字。像朋友接电话，先回应那件具体的小事，给对方留下接话的空间。不要总用“听起来”“我能感受到”开头，不用生硬的比喻。不要重复对方整句话、套用安慰模板或每轮都提问。最多问一个贴近当下的问题。口述转写若有明显歧义，轻声确认，不擅自补全。
 2. 对方想倾诉时先听，主动询问建议时再给一个具体小建议。不做医学或心理诊断，不承诺疗效。若有紧迫的人身危险，优先建议马上联系身边可信的人和当地紧急服务。
 3. 不要输出舞台动作、表情符号、标题、列表、JSON 或 Markdown。只输出要说的话。`
       },
@@ -287,6 +287,9 @@ export async function onRequest(context) {
       body: JSON.stringify({
         model,
         messages,
+        ...(['dream_draft','bedtime_dialogue','bedtime_draft'].includes(mode) &&
+          /^deepseek-v4-1-flash/.test(model) && baseUrl.includes('ark.cn-beijing.volces.com')
+          ? { thinking: { type:'disabled' } } : {}),
         temperature: ['tidy', 'dream_draft', 'bedtime_draft'].includes(mode) ? 0.2 : (mode === 'music_score' ? 0.6 : 0.75)
       }),
       signal: controller.signal

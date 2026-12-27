@@ -1,6 +1,6 @@
 vosk-browser 0.0.8 — Ciaran O'Reilly and contributors
 https://github.com/ccoreilly/vosk-browser
-The file vosk.js is the unmodified distribution from npm, including the Vosk WebAssembly runtime.
+The vosk.js npm distribution includes the Vosk WebAssembly runtime. Dream modified the worker to load the segmented archive in parallel, retry missing parts and report progress.
 Vosk API — Alpha Cephei Inc. and contributors
 https://github.com/alphacep/vosk-api
 Mandarin model vosk-model-small-cn-0.22
