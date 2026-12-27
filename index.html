@@ -3909,7 +3909,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const localSave=!state.auth.user&&!state.auth.token;
       if(localSave){
         ta.localSave=true;
-        panel.querySelector('.entryActions .btn-primary').textContent=dream?'存入本机梦册':'保存到本机';
+        panel.querySelector('.entryActions .btn-primary').textContent=dream?'保存到梦册':'保存到本机';
       }
       const fields=[...panel.children];
       fields.forEach(el=>{el.inert=true});
@@ -4027,7 +4027,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
           panel.querySelector('.entryMeta').open=false;
           if(dream){
             panel.prepend(document.getElementById('dmTitle'));
-            panel.querySelector('.entryActions button').textContent=localSave?'确认并存入本机梦册':'确认并存入梦册';
+            panel.querySelector('.entryActions button').textContent='确认并保存到梦册';
           }
           panel.querySelector('.entryActions .btn-primary').focus({preventScroll:true});
           sheet.scrollTop=0;
@@ -5572,7 +5572,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         closeModal();
         if (ok) {
           const restoring = !state.auth.user && Boolean(state.auth.token && !state.auth.checked);
-          showToast(state.auth.user ? '梦境已保存到本机，等待云同步' : (restoring ? '已保存在本机，正在恢复登录并同步云端…' : '已暂存到本机梦册，日历已同步'));
+          showToast(state.auth.user ? '梦境已保存到本机，等待云同步' : (restoring ? '已保存在本机，正在恢复登录并同步云端…' : '已保存到梦册，日历已同步'));
         }
         if(fromVoice&&ok&&!editId){openDreamDetail(targetId);return}
         render();
@@ -9335,7 +9335,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const record=state.data.dreams.find(x=>x.id===state.activeDreamId&&x.cover===url);
       const backup=record?.coverBackup||'';
       openModal(preferShare?'分享梦境画面':'保存梦境画面', `
-        <div id="artSavePanel">
+        <div id="artSavePanel"><style>#artSavePanel [hidden]{display:none!important}</style>
           <img alt="梦境画面" style="width:100%;max-height:52vh;object-fit:contain;border-radius:14px;display:block;margin-bottom:12px;-webkit-touch-callout:default;user-select:auto"/>
           <p class="muted" role="status">正在准备高清原图，可能需要几十秒。画面出现后可长按保存。</p>
           <a class="btn btn-primary btn-block" data-download hidden>下载图片</a>
@@ -9345,7 +9345,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const panel=document.getElementById('artSavePanel'),img=panel.querySelector('img'),status=panel.querySelector('[role=status]');
       const src=isExpiredSignedUrl(url)&&backup?backup:url;
       const opened=panel.querySelector('[data-open]');opened.href=src;opened.hidden=false;
-      img.onerror=()=>{if(backup&&img.src!==backup){img.src=backup;opened.href=backup}else if(!backup&&url.startsWith('https://')&&img.src!==toCanvasSafeImageUrl(url)){img.src=toCanvasSafeImageUrl(url)}else status.textContent='原图暂时无法加载，正在尝试下载；也可查询原任务。'};
+      let attemptedBackup=false,attemptedProxy=false;
+      img.onerror=()=>{if(backup&&!attemptedBackup){attemptedBackup=true;img.src=backup;opened.href=backup}else if(!attemptedProxy&&url.startsWith('https://')&&toCanvasSafeImageUrl(url)!==url){attemptedProxy=true;img.src=toCanvasSafeImageUrl(url)}else status.textContent='原图暂时无法加载，正在尝试下载；也可查询原任务。'};
       img.src=src;
       prepareArtworkFile(url,backup).then(({blob,usedBackup})=>{
         if(!panel.isConnected)return;
@@ -9367,7 +9368,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         try{const r=await fetch(toCanvasSafeImageUrl(source),{signal:controller.signal});if(!r.ok)throw Error('bad response');const b=await r.blob();if(!b.size||!/^image\/(png|jpeg|webp|gif)$/i.test(b.type))throw Error('bad image');return b}finally{clearTimeout(timer)}
       };
       if(backup&&isExpiredSignedUrl(url))return {blob:await load(backup,5000),usedBackup:true};
-      try{return {blob:await load(url,65000),usedBackup:false}}catch(err){if(!backup||backup===url)throw err;return {blob:await load(backup,5000),usedBackup:true}}
+      try{return {blob:await load(url,backup?12000:35000),usedBackup:false}}catch(err){if(!backup||backup===url)throw err;return {blob:await load(backup,5000),usedBackup:true}}
     }
     window.previewImage = function(url, title,studio=false) {
       window._modalImgUrl = url;
