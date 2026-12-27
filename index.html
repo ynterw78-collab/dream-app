@@ -1872,6 +1872,20 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       #bedtimeCallStage .callFooterRow select{max-width:113px}
       #bedtimeCallStage .callFooterRow button{padding-inline:7px}
     }
+    .postcardPanel{text-align:center}
+    .postcardPanel img{display:block;margin:0 auto 14px;width:min(100%,38dvh);height:auto;border-radius:15px;box-shadow:0 8px 24px #16367526}
+    .postcardChoices{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+    .postcardChoices button.chip{padding:7px 11px;font-size:13px}
+    .postcardChoices [hidden]{display:none!important}
+    .postcardPanel label{display:flex;gap:7px;align-items:center;justify-content:center;margin:13px 0;font-size:14px}
+    .postcardPanel input{width:17px;height:17px;accent-color:#315ca5}
+    .postcardPanel small:not(:empty){display:block;margin:0 0 10px;color:#476697}
+    .postcardPanel .btn-row button{flex:1}
+    .eveningTip{background:radial-gradient(circle at 90% 15%,white 0 16px,#ffffff30 17px,transparent 62px),linear-gradient(125deg,#eef6ff,#d5e7ff);padding:16px;border-radius:20px;margin:18px 0;color:#183966}
+    .eveningTip span{display:flex;align-items:center;gap:5px;font-size:13px;color:#35588a}
+    .eveningTip h3{font:600 20px var(--font-serif);margin:9px 0 4px}
+    .eveningTip p{font-size:14px;line-height:1.75;margin:0 0 12px}
+    .eveningTip button{margin-top:4px;min-height:40px}
   </style>
 </head>
 <body>
@@ -3580,7 +3594,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       return `<section class="card nightPractice"><h2 class="section-title">正念空间</h2><div class="rituals">${rituals.map((x,i)=>`<button onclick="practice(${i})"><span class="sigil">${moonIcon(['flower','moon','rings','star'][i],25)}</span>${x}</button>`).join('')}</div></section>`;
     }
     let currentPractice=null;
-    window.practice=i=>{
+    window.practice=(i,suggested=false)=>{
       const dlg=document.createElement('dialog');
       dlg.className='retreat';dlg.setAttribute('aria-label',rituals[i]);
       document.body.append(dlg);
@@ -3597,6 +3611,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       const $=s=>dlg.querySelector(s), orb=$('.orb'), msg=$('p'), btn=$('.begin'), voice=safeSpeech();
       let running=false,elapsed=0,base=0,limit=0,raf,last='',period,oldTimer;
       currentPractice=dlg;
+      if(suggested&&i===0)$('#pace').value='0';
       $('#still').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const guide=guideVoice(voice,dlg);
       $('#talk').disabled=!guide.enabled;
@@ -5606,6 +5621,26 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
+    function eveningSuggestion(d,result){
+      const feeling=(d.emotions||[]).join(' ');
+      const signal=feeling+' '+d.content+' '+(result.summary||'');
+      let id=3,heading='睡前冥想',copy='如果脑海里还在回放梦里的画面，试着松开肩膀，感受枕头托住头的重量。剩下的情节，可以明天再想。';
+      if(/惊醒|紧张|不安|害怕|恐惧|焦虑|追赶|噩梦|慌张/.test(signal)){
+        id=0;heading='自由呼吸';copy='如果醒来还有些紧张，先看看身边熟悉的东西，再留意几次自然的呼吸。不用刻意吸深，也不用跟着节拍。';
+      }else if(/想念|思念|难过|失落|离别|遗憾|迷茫|困惑|反复/.test(signal)){
+        id=2;heading='正念冥想';copy='有些感受可以先不用想明白。留意身体与床接触的地方，思绪飘回梦里时，再慢慢把注意力带回鼻尖。';
+      }else if(/温暖|幸福|安心|开心|愉快|喜悦|快乐|重逢/.test(signal)){
+        id=1;heading='睡前沉思';copy='挑一个让你微笑的瞬间，回想当时的光线和声音。带着那份感受，想想今天有没有相似的片刻。';
+      }
+      return `<aside class="eveningTip">
+        <span>${moonIcon('eve',18)} 今晚可以试试</span>
+        <h3>${heading}</h3><p>${copy}</p>
+        <button class="btn btn-primary btn-sm" onclick="practice(${id},true)">${moonIcon('play',15)} 体验 1 分钟</button>
+        ${id!==3?'<button class="btn btn-soft btn-sm" onclick="practice(3,true)">睡前冥想</button>':''}
+      </aside>`;
+    }
+
+
     function renderInterpretView() {
       const d = state.data.dreams.find(x => x.id === state.activeDreamId);
       if (!d) { state.subView = null; return renderDreamsTab(); }
@@ -5682,6 +5717,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
               <div class="muted" style="margin-bottom:12px;">
                 来源与说明：${escapeHtml(savedResult.sourceNote || activeP.desc)}（模型：${escapeHtml(savedResult.model || '国产大模型代理')} · 仅供参考，不代表医学或心理诊断）
               </div>
+              ${eveningSuggestion(d,savedResult)}
               <div class="btn-row" style="align-items:center;">
                 <button class="btn ${savedResult.feedback === 'helpful' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setInterpFeedback('${d.id}','${activeP.key}','helpful')">有启发</button>
                 <button class="btn ${savedResult.feedback === 'off' ? 'btn-danger' : 'btn-ghost'} btn-sm" onclick="setInterpFeedback('${d.id}','${activeP.key}','off')">不够贴切</button>
@@ -8825,104 +8861,137 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       });
     }
 
+    // Local artwork for dreams with no image, including expired remote covers.
+    function moonPostcard(c,variant){
+      const [sky,haze,shore]=[
+        ['#112958','#b4ddff','#213c72'],['#282253','#ffcdc4','#44386c'],['#064357','#adf2df','#165066']
+      ][variant];
+      const x=[476,275,393][variant];
+      const fill=(color,y,h)=>{c.fillStyle=color;c.fillRect(0,y,750,h)};
+      const disc=(a,b,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.fill()};
+      const grad=c.createLinearGradient(0,0,0,595);
+      grad.addColorStop(0,sky);grad.addColorStop(.68,haze);grad.addColorStop(1,sky);
+      fill(grad,0,610);
+      const glow=c.createRadialGradient(x,223,56,x,223,246);
+      glow.addColorStop(0,'#fffefaca');glow.addColorStop(1,'#ffffff00');
+      disc(x,223,246,glow);
+      for(let i=0;i<125;i++){
+        const a=(i*133.7)%750,b=(i*i*3.31+35)%365;
+        disc(a,b,1+i%4*.35,'#ffffff99');
+        if(i%17===2){
+          c.fillStyle='#fff';c.fillRect(a-8,b-1,16,2);c.fillRect(a-1,b-11,2,22);
+        }
+      }
+      c.strokeStyle='#ffffff80';c.lineWidth=1.5;
+      c.beginPath();c.ellipse(x,223,212,49,-.29,0,Math.PI*2);c.stroke();
+      disc(x,223,87,'#fffcf1');
+      for(let layer=0;layer<4;layer++){
+        c.fillStyle=shore;c.globalAlpha=.23+layer*.19;
+        c.beginPath();c.moveTo(0,407);
+        for(let a=0;a<=750;a+=2){
+          const y=343+layer*18-Math.abs(x-a)*.23+Math.sin(a/51+layer*4)*20+Math.cos(a/19+layer)*5;
+          c.lineTo(a,Math.min(404,y));
+        }
+        c.lineTo(750,407);c.fill();
+      }
+      c.globalAlpha=1;
+      for(let i=0;i<94;i++){
+        c.fillStyle='#ffffff77';const w=7+i%33;
+        c.fillRect((i*87.3)%750,409+(i*71)%190,w,1.2);
+        c.fillStyle='#fff9debb';c.fillRect(x+Math.cos(i*7.51)*(.72*i+9)-w/2,409+i*1.96,w,2.2);
+      }
+      c.save();c.translate(x>400?236:550,475);
+      c.fillStyle=sky;c.beginPath();c.moveTo(-44,0);c.lineTo(42,0);c.lineTo(29,11);c.lineTo(-26,11);c.fill();
+      c.fillRect(-2,-95,3,98);
+      c.beginPath();c.moveTo(-7,-88);c.lineTo(-7,-6);c.lineTo(-44,-6);c.quadraticCurveTo(-20,-35,-7,-88);c.fill();
+      c.fillStyle='#fffdf5';c.beginPath();c.moveTo(5,-74);c.lineTo(5,-6);c.lineTo(34,-6);c.fill();c.restore();
+    }
+
     window.openDreamShareCard = async function(dreamId) {
-      const d = state.data.dreams.find(x => x.id === dreamId);
-      if (!d) return;
-
-      const coverSrc = getDreamCoverSrc(d);
-      if (coverSrc && !coverSrc.startsWith('data:')) {
-        showToast('正在将梦境画作融入分享卡片…');
+      const d=state.data.dreams.find(x=>x.id===dreamId);
+      if(!d)return;
+      openModal('梦境明信片',`
+        <div class="postcardPanel">
+          <img alt="梦境分享卡片预览" />
+          <div class="postcardChoices" aria-label="卡片画面"></div>
+          <label><input type="checkbox" checked> 显示梦境摘录</label>
+          <small role="status"></small>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-export>保存图片</button>
+            ${navigator.share?'<button class="btn btn-soft" data-share>分享卡片</button>':''}
+          </div>
+        </div>`);
+      const panel=document.querySelector('.postcardPanel'),$=s=>panel.querySelector(s);
+      const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+      canvas.width=1200;canvas.height=1600;
+      const cover=coverPreview(d);
+      let photo=null,chosen=false,url='',variant=/温暖|开心|快乐|幸福|喜悦/.test(d.emotions)?1:/平静|放松|自在/.test(d.emotions)?2:0;
+      const options=['月海','晚霞','青岚','梦境原图'];
+      const choices=options.map((name,i)=>{
+        const b=document.createElement('button');b.className='chip';b.textContent=name;
+        b.hidden=i===3;b.onclick=()=>{chosen=true;variant=i;paint()};
+        $('.postcardChoices').append(b);return b;
+      });
+      function paint(){
+        const excerpt=$('input').checked;
+        canvas.width=1200;
+        c.scale(1.6,1.6);
+        c.fillStyle='#f8f9ff';c.fillRect(0,0,750,1000);
+        const imageH=excerpt?600:760;
+        if(variant===3&&photo){
+          const scale=Math.max(750/photo.width,imageH/photo.height);
+          const w=photo.width*scale,h=photo.height*scale;
+          c.save();c.beginPath();c.rect(0,0,750,imageH);c.clip();
+          c.drawImage(photo,(750-w)/2,(imageH-h)/2,w,h);c.restore();
+        }else{
+          c.save();c.scale(1,imageH/600);moonPostcard(c,variant);c.restore();
+        }
+        const fade=c.createLinearGradient(0,0,0,155);
+        fade.addColorStop(0,'#071c48a8');fade.addColorStop(1,'#071c4800');
+        c.fillStyle=fade;c.fillRect(0,0,750,155);
+        c.fillStyle='#fff';c.font='italic 34px Georgia, serif';c.fillText('Dream Memory',46,64);
+        c.font='23px sans-serif';c.textAlign='right';c.fillText(String(d.date||'').replaceAll('-','  /  '),704,62);c.textAlign='left';
+        c.fillStyle='#133462';c.font='bold 42px "Songti SC", serif';
+        c.fillText(fitCardText(c,d.title||'无题之梦',646),52,imageH+80);
+        if(excerpt){
+          c.font='29px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif' ;c.fillStyle='#334e76';
+          const chars=Array.from((d.content||'').replace(/\s+/g,' ').trim());
+          for(let row=0;row<4&&chars.length;row++){
+            let line='';
+            while(chars.length&&c.measureText(line+chars[0]).width<=634)line+=chars.shift();
+            if(row===3&&chars.length)line=fitCardText(c,line+'…',642);
+            c.fillText(line,52,737+row*44);
+          }
+        }
+        c.fillStyle='#c5d6e9';c.fillRect(52,910,646,2);
+        c.font='24px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';c.fillStyle='#44658e';
+        c.fillText(variant===3?'AI 生成画面':options[variant]+'  ·  梦境明信片',52,962);
+        c.textAlign='right';c.fillText('美梦成真 Dream',698,962);
+        try{url=canvas.toDataURL('image/png')}
+        catch(e){
+          if(variant!==3)throw e;
+          variant=0;choices[3].hidden=true;paint();$('small').textContent='原图无法导出，已改用月海插画';return;
+        }
+        $('img').src=url;
+        choices.forEach((b,i)=>{b.classList.toggle('active',i===variant);b.setAttribute('aria-pressed',String(i===variant))});
       }
-      const coverImg = await loadImageForCanvas(coverPreview(d));
-      if (coverImg && d.cover && !d.coverBackup) {
-        cacheCoverBackup(d.id, d.cover);
-      }
-
-      const w = 750, h = coverImg ? 1240 : Math.min(1120,760+46*Math.floor(Array.from(d.content||'').length/20));
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-
-      drawDreamcoreCardBg(ctx, w, h);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '600 32px "Songti SC", Georgia, serif';
-      ctx.fillText('美梦成真 Dream', 58, 108);
-      ctx.fillStyle = 'rgba(235,244,255,0.88)';
-      ctx.font = '24px sans-serif';
-      ctx.fillText(`梦境明信片 · ${d.date}`, 58, 150);
-
-      // 白色毛玻璃卡片主体
-      const cardTop = 212;
-      const cardH = h - cardTop - 110;
-      ctx.fillStyle = 'rgba(255,255,255,0.90)';
-      roundRect(ctx, 48, cardTop, w - 96, cardH, 32);
-      ctx.fill();
-
-      let contentY = cardTop + 82;
-
-      // 若有可用封面图，融入蓝白画框
-      if (coverImg) {
-        const boxX = 74, boxY = cardTop + 26, boxW = w - 148, boxH = 340;
-        ctx.save();
-        roundRect(ctx, boxX, boxY, boxW, boxH, 22);
-        ctx.clip();
-        const scale = Math.max(boxW / coverImg.width, boxH / coverImg.height);
-        const dw = coverImg.width * scale, dh = coverImg.height * scale;
-        ctx.drawImage(coverImg, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
-        ctx.restore();
-        contentY = boxY + boxH + 62;
-      }
-
-      ctx.fillStyle = '#122449';
-      ctx.font = '700 38px "Songti SC", serif';
-      const titleEndY = wrapText(ctx, d.title || '无题之梦', 86, contentY, w - 172, 50, 2);
-
-      // 情绪标签
-      ctx.fillStyle = '#2c5cc5';
-      ctx.font = '24px sans-serif';
-      const emoStr = (d.emotions || []).map(e => `#${e}`).join('   ') || '#月夜梦境';
-      const emoY = titleEndY + 26;
-      ctx.fillText(fitCardText(ctx,emoStr,w-172), 86, emoY);
-
-      ctx.strokeStyle = 'rgba(44,92,197,0.16)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(86, emoY + 26); ctx.lineTo(w - 86, emoY + 26); ctx.stroke();
-
-      ctx.fillStyle = '#2a416c';
-      ctx.font = '28px sans-serif';
-      const availableLines=Math.max(1,Math.floor((cardTop+cardH-90-emoY-78)/46)+1);
-      wrapText(ctx, d.content || '', 86, emoY + 78, w - 172, 46, availableLines);
-
-      ctx.fillStyle = '#6780a8';
-      ctx.font = '22px sans-serif';
-      ctx.fillText(fitCardText(ctx,`—— ${state.data.profile.nickname} · ${state.data.profile.motto || '月光记梦'}`,w-172), 86, cardTop + cardH - 42);
-
-      ctx.fillStyle = '#3b588c';
-      ctx.font = '22px sans-serif';
-      ctx.fillText('愿今夜蓝雾温柔，美梦成真', 58, h - 46);
-
-      try {
-        const dataUrl = canvas.toDataURL('image/png');
-        showGeneratedCardModal('梦境分享卡片', dataUrl, `美梦成真_${d.date}.png`);
-      } catch {
-        // 极端跨域兜底：不带外链图重新生成
-        const fallbackCanvas = document.createElement('canvas');
-        fallbackCanvas.width = 750; fallbackCanvas.height = 1120;
-        const fctx = fallbackCanvas.getContext('2d');
-        drawDreamcoreCardBg(fctx, 750, 1120);
-        fctx.fillStyle = 'rgba(255,255,255,0.90)';
-        roundRect(fctx, 48, 220, 654, 760, 32);
-        fctx.fill();
-        fctx.fillStyle = '#122449';
-        fctx.font = '700 38px "Songti SC", serif';
-        wrapText(fctx, d.title || '无题之梦', 86, 300, 578, 50, 2);
-        fctx.fillStyle = '#2a416c';
-        fctx.font = '28px sans-serif';
-        wrapText(fctx, d.content || '', 86, 440, 578, 46, 8);
-        showGeneratedCardModal('梦境分享卡片', fallbackCanvas.toDataURL('image/png'), `美梦成真_${d.date}.png`);
+      $('input').onchange=paint;
+      const send=share=>downloadOrShareImage(url,'美梦成真_'+d.date+'.png',share);
+      $('[data-export]').onclick=()=>send(false);
+      if($('[data-share]'))$('[data-share]').onclick=()=>send(true);
+      paint();
+      if(!cover)return;
+      $('small').textContent='正在读取梦境原图…';
+      photo=await loadImageForCanvas(cover);
+      if(!photo&&getDreamCoverSrc(d)!==cover)photo=await loadImageForCanvas(getDreamCoverSrc(d));
+      if(!panel.isConnected)return;
+      $('small').textContent=photo?'':'原图暂不可用，已提供月夜插画';
+      if(photo){
+        choices[3].hidden=false;
+        if(!chosen){variant=3;paint()}
       }
     };
+
 
     function drawVectorMoonPhase(ctx, cx, cy, r, phaseRatio) {
       // phaseRatio: 0 = new moon, 0.5 = full moon
@@ -9256,7 +9325,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       let usedBackup=false;
       try {
         let blob;
-        try{blob=await readBlob(url)}catch(err){
+        try{
+          if(url.startsWith('data:image/png;base64,')){
+            // Keep mobile sharing in the original tap event.
+            const binary=atob(url.slice(22));
+            const bytes=new Uint8Array(binary.length);
+            for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+            blob=new Blob([bytes],{type:'image/png'});
+          }else blob=await readBlob(url);
+        }catch(err){
           if(!backup)throw err;
           blob=await readBlob(backup);usedBackup=true;
         }
@@ -9265,8 +9342,8 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const file = new File([blob], filename, { type: blob.type || 'image/png' });
 
         if (preferShare && navigator.share) {
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: '美梦成真 Dream', text: '分享我的蓝白梦境卡片', files: [file] });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: '美梦成真 Dream', text: '分享我的梦境卡片', files: [file] });
             return;
           }
           // No file sharing support: download the requested image instead.
