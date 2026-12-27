@@ -9337,15 +9337,15 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       openModal(preferShare?'分享梦境画面':'保存梦境画面', `
         <div id="artSavePanel">
           <img alt="梦境画面" style="width:100%;max-height:52vh;object-fit:contain;border-radius:14px;display:block;margin-bottom:12px;-webkit-touch-callout:default;user-select:auto"/>
-          <p class="muted" role="status">正在准备图片，请稍候…</p>
+          <p class="muted" role="status">正在准备高清原图，可能需要几十秒。画面出现后可长按保存。</p>
           <a class="btn btn-primary btn-block" data-download hidden>下载图片</a>
           <button class="btn btn-soft btn-block" data-share hidden>系统分享 / 存储图像</button>
           <a class="btn btn-soft btn-block" data-open target="_blank" rel="noopener" hidden>打开图片（可长按保存）</a>
         </div>`);
       const panel=document.getElementById('artSavePanel'),img=panel.querySelector('img'),status=panel.querySelector('[role=status]');
-      const src=isExpiredSignedUrl(url)&&backup?backup:toCanvasSafeImageUrl(url);
+      const src=isExpiredSignedUrl(url)&&backup?backup:url;
       const opened=panel.querySelector('[data-open]');opened.href=src;opened.hidden=false;
-      img.onerror=()=>{if(backup&&img.src!==backup){img.src=backup;opened.href=backup}else if(!backup&&img.src!==url&&url.startsWith('https://')){img.src=url;opened.href=url}else status.textContent='原图暂时无法加载，请重新查询原任务。'};
+      img.onerror=()=>{if(backup&&img.src!==backup){img.src=backup;opened.href=backup}else if(!backup&&url.startsWith('https://')&&img.src!==toCanvasSafeImageUrl(url)){img.src=toCanvasSafeImageUrl(url)}else status.textContent='原图暂时无法加载，正在尝试下载；也可查询原任务。'};
       img.src=src;
       prepareArtworkFile(url,backup).then(({blob,usedBackup})=>{
         if(!panel.isConnected)return;
@@ -9367,7 +9367,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         try{const r=await fetch(toCanvasSafeImageUrl(source),{signal:controller.signal});if(!r.ok)throw Error('bad response');const b=await r.blob();if(!b.size||!/^image\/(png|jpeg|webp|gif)$/i.test(b.type))throw Error('bad image');return b}finally{clearTimeout(timer)}
       };
       if(backup&&isExpiredSignedUrl(url))return {blob:await load(backup,5000),usedBackup:true};
-      try{return {blob:await load(url,15000),usedBackup:false}}catch(err){if(!backup||backup===url)throw err;return {blob:await load(backup,5000),usedBackup:true}}
+      try{return {blob:await load(url,65000),usedBackup:false}}catch(err){if(!backup||backup===url)throw err;return {blob:await load(backup,5000),usedBackup:true}}
     }
     window.previewImage = function(url, title,studio=false) {
       window._modalImgUrl = url;
