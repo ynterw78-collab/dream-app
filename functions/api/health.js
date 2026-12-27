@@ -69,6 +69,10 @@ export async function onRequest({ request, env }) {
         mode: musicUrl ? 'external_audio_api' : 'llm_score_synth',
         provider: musicUrl ? '外部 AI 音乐服务代理' : `${llmProvider} 编曲 + 本地柔和合成器`
       },
+      tts: {
+        configured: Boolean(e.TTS_API_KEY && e.TTS_API_URL),
+        provider: (e.TTS_API_KEY && e.TTS_API_URL) ? '云端自然语音合成代理' : '本机中文自然语音合成'
+      },
       community: {
         configured: hasCloudStorage,
         provider: kv ? 'EdgeOne KV 云端同步' : hasBlob ? 'EdgeOne Blob 云端同步' : '本机体验模式'
