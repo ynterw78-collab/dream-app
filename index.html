@@ -9348,7 +9348,7 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
       let attemptedBackup=false,attemptedProxy=false;
       img.onerror=()=>{if(backup&&!attemptedBackup){attemptedBackup=true;img.src=backup;opened.href=backup}else if(!attemptedProxy&&url.startsWith('https://')&&toCanvasSafeImageUrl(url)!==url){attemptedProxy=true;img.src=toCanvasSafeImageUrl(url)}else status.textContent='原图暂时无法加载，正在尝试下载；也可查询原任务。'};
       img.src=src;
-      prepareArtworkFile(url,backup).then(({blob,usedBackup})=>{
+      prepareArtworkFile(url,backup,()=>state.data.dreams.find(d=>d.id===record?.id&&d.cover===url)?.coverBackup||'').then(({blob,usedBackup})=>{
         if(!panel.isConnected)return;
         const ext=blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1],filename='dream_'+todayStr()+'.'+ext;
         const objectUrl=URL.createObjectURL(blob),download=panel.querySelector('[data-download]');
@@ -9362,13 +9362,13 @@ details summary{cursor:pointer;padding:10px 0;color:#27597b}
         const observer=new MutationObserver(()=>{if(!panel.isConnected||!document.getElementById('modalBackdrop').classList.contains('open')){observer.disconnect();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000)}});observer.observe(document.getElementById('modalBody'),{childList:true});observer.observe(document.getElementById('modalBackdrop'),{attributes:true,attributeFilter:['class']});
       }).catch(()=>{if(panel.isConnected)status.textContent='暂时无法下载原图；如果画面已显示，可直接长按或打开图片保存。'});
     };
-    async function prepareArtworkFile(url,backup){
+    async function prepareArtworkFile(url,backup,getBackup=()=>backup){
       const load=async(source,ms)=>{
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
         try{const r=await fetch(toCanvasSafeImageUrl(source),{signal:controller.signal});if(!r.ok)throw Error('bad response');const b=await r.blob();if(!b.size||!/^image\/(png|jpeg|webp|gif)$/i.test(b.type))throw Error('bad image');return b}finally{clearTimeout(timer)}
       };
       if(backup&&isExpiredSignedUrl(url))return {blob:await load(backup,5000),usedBackup:true};
-      try{return {blob:await load(url,backup?12000:35000),usedBackup:false}}catch(err){if(!backup||backup===url)throw err;return {blob:await load(backup,5000),usedBackup:true}}
+      try{return {blob:await load(url,backup?25000:80000),usedBackup:false}}catch(err){const fallback=backup||getBackup();if(!fallback||fallback===url)throw err;return {blob:await load(fallback,5000),usedBackup:true}}
     }
     window.previewImage = function(url, title,studio=false) {
       window._modalImgUrl = url;
